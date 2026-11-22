@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симулятор: Розв'язування систем рівнянь у GRAN1 та Excel</title>
+    <style>
+        :root {
+            --bg-app: #0f172a;
+            --bg-card: #1e293b;
+            --bg-theory: #172554;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-dark: #334155;
+            /* Кольори класичного інтерфейсу GRAN1 */
+            --gran-win-bg: #f0f0f0;
+            --gran-title-bar: linear-gradient(90deg, #0058e6, #2883ff);
+            --gran-border: #828790;
+            /* Кольори Excel */
+            --excel-green: #107c41;
+            --excel-header: #e6e6e6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-app);
+            background-image: radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 45%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 18px;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 960px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-dark);
+            border-radius: 16px;
+            box-shadow: 0 25px 55px rgba(0, 0, 0, 0.65);
+            overflow: hidden;
+        }
+
+        /* Верхня панель */
+        .top-bar {
+            background: #0b1120;
+            padding: 15px 24px;
+            border-bottom: 1px solid var(--border-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand {
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.9rem;
+        }
+
+        .btn-sound {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-dark);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+
+        .btn-sound:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .progress-line {
+            height: 5px;
+            background: #0f172a;
+            width: 100%;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0284c7, #38bdf8, #22c55e);
+            transition: width 0.35s ease;
+        }
+
+        /* Контентна частина */
+        .stage-content {
+            padding: 28px;
+        }
+
+        h1 {
+            font-size: 1.7rem;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        p {
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+
+        /* Блок теорії */
+        .theory-panel {
+            background: var(--bg-theory);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin-bottom: 22px;
+        }
+
+        .theory-tag {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-blue);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .theory-panel ul {
+            margin-left: 20px;
+            margin-top: 8px;
+            line-height: 1.55;
+        }
+
+        .theory-panel li {
+            margin-bottom: 5px;
+        }
+
+        /* ВІЗУАЛЬНА МОДЕЛЬ ВІКНА GRAN1 */
+        .gran-mockup {
+            background: #d4d0c8;
+            border: 2px solid #404040;
+            border-radius: 6px;
+            color: #000;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            overflow: hidden;
+            font-family: Tahoma, Arial, sans-serif;
+            font-size: 12px;
+        }
+
+        .gran-main-title {
+            background: var(--gran-title-bar);
+            color: #fff;
+            padding: 5px 10px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .gran-icon-g {
+            background: #ffeb3b;
+            color: #000;
+            font-weight: 900;
+            padding: 0 4px;
+            border: 1px solid #000;
+            font-size: 11px;
+        }
+
+        .gran-menubar {
+            background: #f0f0f0;
+            padding: 4px 10px;
+            border-bottom: 1px solid #a0a0a0;
+            display: flex;
+            gap: 14px;
+            font-size: 12px;
+        }
+
+        .gran-workspace {
+            display: grid;
+            grid-template-columns: 36px 1.25fr 1fr;
+            min-height: 290px;
+            background: #808080;
+            gap: 3px;
+            padding: 3px;
+        }
+
+        @media (max-width: 720px) {
+            .gran-workspace {
+                grid-template-columns: 1fr;
+            }
+            .gran-toolbar {
+                flex-direction: row !important;
+                flex-wrap: wrap;
+            }
+        }
+
+        .gran-toolbar {
+            background: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4px 2px;
+            gap: 4px;
+            border: 1px solid #999;
+        }
+
+        .gran-tool-btn {
+            width: 28px;
+            height: 26px;
+            background: #e1e1e1;
+            border: 1px solid #adadad;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: default;
+        }
+
+        .gran-tool-btn.highlight {
+            background: #fff3cd;
+            border: 2px solid #d97706;
+            color: #b45309;
+        }
+
+        .gran-subwin {
+            background: #fff;
+            border: 1px solid #666;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gran-sub-title {
+            background: linear-gradient(90deg, #4b6cb7, #182848);
+            color: #fff;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .gran-canvas-wrap {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 4px;
+            background: #ffffff;
+        }
+
+        .gran-coords-bar {
+            font-size: 11px;
+            color: #111;
+            font-family: Consolas, monospace;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        canvas.gran-canvas {
+            width: 100%;
+            height: 220px;
+            display: block;
+            cursor: crosshair;
+        }
+
+        .gran-right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .gran-obj-panel {
+            padding: 6px;
+            background: #f5f5f5;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .gran-select-box {
+            background: #fff;
+            border: 1px solid #7f9db9;
+            padding: 3px 6px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #003399;
+        }
+
+        .gran-obj-list {
+            background: #fff;
+            border: 1px solid #7f9db9;
+            padding: 5px;
+            min-height: 68px;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+        }
+
+        .gran-obj-item {
+            padding: 2px 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .gran-ans-box {
+            background: #fff;
+            border: 1px solid #7f9db9;
+            padding: 6px;
+            min-height: 75px;
+            font-family: Consolas, monospace;
+            font-size: 11px;
+            color: #111;
+        }
+
+        /* ВІЗУАЛЬНА МОДЕЛЬ EXCEL */
+        .excel-mockup {
+            background: #fff;
+            border: 2px solid var(--excel-green);
+            border-radius: 6px;
+            color: #000;
+            margin-bottom: 20px;
+            overflow: hidden;
+            font-size: 13px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        .excel-titlebar {
+            background: var(--excel-green);
+            color: #fff;
+            padding: 6px 12px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+        }
+
+        .excel-formulabar {
+            background: #f3f3f3;
+            padding: 5px 10px;
+            border-bottom: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: Consolas, monospace;
+        }
+
+        .excel-cell-ref {
+            background: #fff;
+            border: 1px solid #bbb;
+            padding: 2px 8px;
+            min-width: 48px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .excel-fx {
+            color: var(--excel-green);
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        .excel-formula-display {
+            background: #fff;
+            border: 1px solid #bbb;
+            padding: 2px 8px;
+            flex: 1;
+            min-height: 22px;
+            color: #0f172a;
+        }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: Calibri, Arial, sans-serif;
+        }
+
+        .excel-table th {
+            background: #e6e6e6;
+            border: 1px solid #bfbfbf;
+            padding: 4px 8px;
+            font-weight: 600;
+            color: #333;
+            text-align: center;
+        }
+
+        .excel-table td {
+            border: 1px solid #d4d4d4;
+            padding: 5px 10px;
+            text-align: center;
+        }
+
+        .excel-table td.row-num {
+            background: #e6e6e6;
+            font-weight: 600;
+            width: 36px;
+        }
+
+        .excel-table td.active-cell {
+            border: 2px solid var(--excel-green);
+            background: #ecfdf5;
+            font-weight: bold;
+            color: #065f46;
+        }
+
+        /* Поле введення формули */
+        .formula-input-group {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--accent-blue);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .formula-label {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .formula-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .formula-input {
+            flex: 1;
+            min-width: 220px;
+            background: #0b1120;
+            border: 1px solid #475569;
+            color: #fff;
+            padding: 11px 14px;
+            border-radius: 8px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 1.05rem;
+        }
+
+        .formula-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+        }
+
+        /* Варіанти вибору (MCQ) */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-dark);
+            color: var(--text-main);
+            padding: 13px 16px;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 0.98rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(56, 189, 248, 0.1);
+            border-color: var(--accent-blue);
+            transform: translateX(4px);
+        }
+
+        .option-btn.correct {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: var(--accent-green);
+            color: #fff;
+        }
+
+        .option-btn.wrong {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: var(--accent-red);
+            color: #fff;
+        }
+
+        /* Відгук та кнопки */
+        .feedback-msg {
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .feedback-msg.show {
+            display: block;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .feedback-msg.ok {
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid var(--accent-green);
+            color: #86efac;
+        }
+
+        .feedback-msg.err {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid var(--accent-red);
+            color: #fca5a5;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #0f172a;
+            font-weight: 700;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 0.98rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn-check {
+            background: var(--accent-green);
+            color: #052e16;
+            font-weight: 700;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+
+        .btn-check:hover:not(:disabled) {
+            filter: brightness(1.1);
+        }
+
+        .btn-check:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        .actions-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Результати */
+        .result-wrap {
+            text-align: center;
+        }
+
+        .score-badge {
+            width: 145px;
+            height: 145px;
+            border-radius: 50%;
+            border: 5px solid var(--accent-blue);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 20px auto;
+            background: rgba(56, 189, 248, 0.08);
+            box-shadow: 0 0 28px rgba(56, 189, 248, 0.25);
+        }
+
+        .score-val {
+            font-size: 2.8rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .score-sub {
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+            margin-top: 6px;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 22px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-dark);
+            padding: 14px;
+            border-radius: 10px;
+        }
+
+        .stat-card strong {
+            display: block;
+            font-size: 1.4rem;
+            margin-bottom: 4px;
+        }
+
+        .stat-card span {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div class="top-bar">
+        <div class="brand">📐 ЛАБОРАТОРІЯ МОДЕЛЮВАННЯ // GRAN1 & EXCEL</div>
+        <div class="hud-right">
+            <span id="hud-step" style="color: var(--text-muted);">Етап: 0 / 10</span>
+            <span id="hud-score" style="color: var(--accent-green); font-weight: 600;">Бали: 0</span>
+            <button class="btn-sound" id="sound-btn">🔊 Звук: УВІМК</button>
+        </div>
+    </div>
+    <div class="progress-line">
+        <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- СТАРТ -->
+    <div class="stage-content" id="screen-start">
+        <h1>📊 Квест-симулятор: Розв’язування рівнянь і систем рівнянь</h1>
+        <p>Ласкаво просимо до інтерактивного практикуму за матеріалами Уроку 15! Ти навчишся розв’язувати рівняння та системи рівнянь у математичному процесорі <strong>GRAN1</strong> і табличному процесорі <strong>Microsoft Excel</strong>.</p>
+        <div class="theory-panel">
+            <span class="theory-tag">🎯 Правила проходження практикуму</span>
+            <ul>
+                <li><strong>Теорія перед практикою:</strong> на кожному з 10 етапів ти спершу вивчаєш алгоритм роботи з програмою, а потім виконуєш практичне завдання.</li>
+                <li><strong>Два режими завдань:</strong> вибір правильного кроку в інтерфейсі та <strong>самостійне введення математичних виразів і формул</strong> із миттєвою побудовою графіка!</li>
+                <li><strong>Динамічний порядок:</strong> питання та варіанти відповідей перемішуються під час кожного запуску.</li>
+                <li><strong>Оцінювання:</strong> максимум — <strong>10 балів</strong> (по 1 балу за кожен правильно виконаний етап).</li>
+            </ul>
+        </div>
+        <div class="actions-bar">
+            <button class="btn-primary" id="btn-start">Розпочати практикум 🚀</button>
+        </div>
+    </div>
+
+    <!-- ЕТАП КВЕСТУ -->
+    <div class="stage-content hidden" id="screen-stage">
+        <!-- Фаза 1: Теорія -->
+        <div id="phase-theory">
+            <div class="theory-panel">
+                <span class="theory-tag">📘 Теоретичний модуль <span id="th-num">1</span></span>
+                <h2 id="th-title"></h2>
+                <div id="th-body"></div>
+            </div>
+            <div class="actions-bar">
+                <button class="btn-primary" id="btn-to-task">Перейти до симулятора програми ➔</button>
+            </div>
+        </div>
+
+        <!-- Фаза 2: Графічне вікно + Завдання -->
+        <div id="phase-task" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <span style="font-size:0.85rem; color:var(--accent-amber); font-weight:700;">ПРАКТИЧНЕ ЗАВДАННЯ <span id="task-num">1</span> / 10</span>
+                <button class="btn-sound" id="btn-show-theory" style="font-size:0.8rem;">📖 Підказка теорії</button>
+            </div>
+
+            <!-- Графічний контейнер для GRAN1 або Excel -->
+            <div id="visual-environment"></div>
+
+            <h2 id="task-question"></h2>
+
+            <!-- Контейнер для вибору відповіді -->
+            <div id="mcq-area" class="options-list hidden"></div>
+
+            <!-- Контейнер для введення формули -->
+            <div id="input-area" class="formula-input-group hidden">
+                <label class="formula-label" id="input-prompt" for="user-formula"></label>
+                <div class="formula-row">
+                    <input type="text" id="user-formula" class="formula-input" autocomplete="off" spellcheck="false" placeholder="Введіть вираз або формулу...">
+                    <button class="btn-check" id="btn-submit-formula">Виконати / Перевірити ▶</button>
+                </div>
+            </div>
+
+            <div class="feedback-msg" id="feedback-box"></div>
+
+            <div class="actions-bar">
+                <button class="btn-primary hidden" id="btn-next">Наступний етап ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ФІНАЛЬНИЙ РЕЗУЛЬТАТ -->
+    <div class="stage-content hidden" id="screen-result">
+        <div class="result-wrap">
+            <h1>🎓 Практикум завершено!</h1>
+            <p style="color: var(--text-muted);">Результати роботи в середовищах GRAN1 та Excel</p>
+
+            <div class="score-badge">
+                <div class="score-val" id="res-score">0</div>
+                <div class="score-sub">з 10 балів</div>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <strong id="res-ok" style="color: var(--accent-green);">0</strong>
+                    <span>Правильних відповідей</span>
+                </div>
+                <div class="stat-card">
+                    <strong id="res-err" style="color: var(--accent-red);">0</strong>
+                    <span>Помилок</span>
+                </div>
+                <div class="stat-card">
+                    <strong id="res-pct" style="color: var(--accent-blue);">0%</strong>
+                    <span>Успішність</span>
+                </div>
+            </div>
+
+            <div class="theory-panel" style="text-align: left;" id="res-comment"></div>
+
+            <div class="actions-bar" style="justify-content: center; margin-top: 20px;">
+                <button class="btn-primary" id="btn-restart">🔄 Пройти заново (перемішати завдання)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- ЗВУКОВИЙ СИНТЕЗАТОР (Web Audio API) ---
+    class SoundEngine {
+        constructor() {
+            this.enabled = true;
+            this.ctx = null;
+        }
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+        }
+        beep(freq, type, dur, delay = 0, vol = 0.14) {
+            if (!this.enabled) return;
+            this.init();
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + delay);
+            osc.stop(this.ctx.currentTime + delay + dur);
+        }
+        click() { this.beep(640, 'sine', 0.07, 0, 0.1); }
+        success() {
+            this.beep(523.25, 'sine', 0.14, 0, 0.15);
+            this.beep(659.25, 'sine', 0.14, 0.1, 0.15);
+            this.beep(783.99, 'triangle', 0.26, 0.2, 0.16);
+        }
+        error() {
+            this.beep(200, 'sawtooth', 0.2, 0, 0.13);
+            this.beep(155, 'sawtooth', 0.28, 0.15, 0.13);
+        }
+        finish() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.beep(f, 'triangle', 0.24, i * 0.11, 0.15));
+        }
+    }
+    const sfx = new SoundEngine();
+
+    // --- ГЕНЕРАТОР ВІКНА GRAN1 ---
+    function buildGranHTML(config) {
+        const objListHTML = (config.objects || []).map(o => `
+            <div class="gran-obj-item">
+                <input type="checkbox" checked disabled>
+                <span style="display:inline-block;width:10px;height:10px;background:${o.color};border:1px solid #000;"></span>
+                <span>${o.label}</span>
+            </div>
+        `).join('');
+
+        return `
+        <div class="gran-mockup">
+            <div class="gran-main-title">
+                <span class="gran-icon-g">G</span> Gran1 — Математичний процесор
+            </div>
+            <div class="gran-menubar">
+                <span>Файл</span><span>Об'єкт</span><span>Виправлення</span><span>Графік</span><span>Операції</span><span>?</span>
+            </div>
+            <div class="gran-workspace">
+                <div class="gran-toolbar">
+                    <div class="gran-tool-btn ${config.highlightTool === 'plot' ? 'highlight' : ''}" title="Побудувати графік">📈</div>
+                    <div class="gran-tool-btn ${config.highlightTool === 'clear' ? 'highlight' : ''}" title="Очистити">➕</div>
+                    <div class="gran-tool-btn" title="Декартові координати">┼</div>
+                    <div class="gran-tool-btn ${config.highlightTool === 'create' ? 'highlight' : ''}" title="Створити об'єкт">f+</div>
+                    <div class="gran-tool-btn" title="Масштаб">M±</div>
+                </div>
+                <div class="gran-subwin">
+                    <div class="gran-sub-title"><span>G Графік</span><span>— □ ×</span></div>
+                    <div class="gran-canvas-wrap">
+                        <div class="gran-coords-bar">
+                            <span id="gran-cursor-pos">X=0.000 Y=0.000</span>
+                            <span>MinX=${config.minX ?? -5} MaxX=${config.maxX ?? 5}</span>
+                        </div>
+                        <canvas id="gran-canvas" class="gran-canvas" width="420" height="220"></canvas>
+                        <div class="gran-coords-bar">
+                            <span>MinY=${config.minY ?? -5} MaxY=${config.maxY ?? 5}</span>
+                            <span>Масштаб: Авто</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="gran-right-col">
+                    <div class="gran-subwin" style="flex:1;">
+                        <div class="gran-sub-title"><span>G Список об'єктів</span><span>— □ ×</span></div>
+                        <div class="gran-obj-panel">
+                            <div class="gran-select-box" id="gran-type-box">${config.objType || 'Явна: Y=Y(X)'} ▼</div>
+                            <div class="gran-obj-list" id="gran-obj-list">${objListHTML || '<span style="color:#888;">(список порожній)</span>'}</div>
+                        </div>
+                    </div>
+                    <div class="gran-subwin">
+                        <div class="gran-sub-title"><span>G Відповіді</span><span>— □ ×</span></div>
+                        <div class="gran-ans-box" id="gran-ans-box">${config.answersText || 'Очікування виконання операції...'}</div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    // Малювання координатної площини та функцій у GRAN1
+    function drawGranCanvas(config, extraCurve = null) {
+        const canvas = document.getElementById('gran-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const minX = config.minX ?? -5, maxX = config.maxX ?? 5;
+        const minY = config.minY ?? -5, maxY = config.maxY ?? 5;
+
+        const toPxX = x => ((x - minX) / (maxX - minX)) * w;
+        const toPxY = y => h - ((y - minY) / (maxY - minY)) * h;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Сітка точок як у GRAN1
+        ctx.fillStyle = '#9ca3af';
+        for (let gx = Math.ceil(minX); gx <= Math.floor(maxX); gx++) {
+            for (let gy = Math.ceil(minY); gy <= Math.floor(maxY); gy++) {
+                ctx.fillRect(toPxX(gx), toPxY(gy), 1.5, 1.5);
+            }
+        }
+
+        // Осі координат
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        const y0 = toPxY(0);
+        const x0 = toPxX(0);
+        ctx.moveTo(0, y0); ctx.lineTo(w, y0);
+        ctx.moveTo(x0, 0); ctx.lineTo(x0, h);
+        ctx.stroke();
+
+        ctx.fillStyle = '#000';
+        ctx.font = '11px Arial';
+        ctx.fillText('X', w - 12, y0 - 4);
+        ctx.fillText('Y', x0 + 5, 12);
+        ctx.fillText('1', toPxX(1) - 3, y0 + 12);
+        ctx.fillText('1', x0 + 5, toPxY(1) + 4);
+
+        // Побудова кривих
+        const allCurves = [...(config.curves || [])];
+        if (extraCurve) allCurves.push(extraCurve);
+
+        allCurves.forEach(c => {
+            ctx.strokeStyle = c.color || '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let started = false;
+            for (let px = 0; px <= w; px += 2) {
+                const x = minX + (px / w) * (maxX - minX);
+                const y = c.fn(x);
+                if (typeof y === 'number' && !isNaN(y) && isFinite(y)) {
+                    const py = toPxY(y);
+                    if (py >= -50 && py <= h + 50) {
+                        if (!started) { ctx.moveTo(px, py); started = true; }
+                        else ctx.lineTo(px, py);
+                    } else {
+                        started = false;
+                    }
+                }
+            }
+            ctx.stroke();
+        });
+
+        // Точки перетину (підсвітка коренів)
+        (config.points || []).forEach(pt => {
+            const px = toPxX(pt.x);
+            const py = toPxY(pt.y);
+            ctx.strokeStyle = '#6b7280';
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(px, py); ctx.lineTo(px, y0);
+            ctx.moveTo(px, py); ctx.lineTo(x0, py);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 11px Consolas';
+            ctx.fillText(`(${pt.x}; ${pt.y})`, px + 6, py - 6);
+        });
+
+        // Інтерактивне відстеження курсора як у GRAN1
+        canvas.onmousemove = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mx = ((e.clientX - rect.left) / rect.width) * w;
+            const my = ((e.clientY - rect.top) / rect.height) * h;
+            const realX = (minX + (mx / w) * (maxX - minX)).toFixed(2);
+            const realY = (maxY - (my / h) * (maxY - minY)).toFixed(2);
+            const lbl = document.getElementById('gran-cursor-pos');
+            if (lbl) lbl.textContent = `X=${realX} Y=${realY}`;
+        };
+    }
+
+    // --- ГЕНЕРАТОР ВІКНА EXCEL ---
+    function buildExcelHTML(config) {
+        const rowsHTML = config.rows.map((r, idx) => `
+            <tr>
+                <td class="row-num">${idx + 1}</td>
+                <td class="${config.activeCell === 'A' + (idx + 1) ? 'active-cell' : ''}" id="cell-A${idx + 1}">${r[0]}</td>
+                <td class="${config.activeCell === 'B' + (idx + 1) ? 'active-cell' : ''}" id="cell-B${idx + 1}">${r[1]}</td>
+                <td class="${config.activeCell === 'C' + (idx + 1) ? 'active-cell' : ''}" id="cell-C${idx + 1}">${r[2]}</td>
+                <td class="${config.activeCell === 'D' + (idx + 1) ? 'active-cell' : ''}" id="cell-D${idx + 1}">${r[3] ?? ''}</td>
+            </tr>
+        `).join('');
+
+        return `
+        <div class="excel-mockup">
+            <div class="excel-titlebar">
+                <span>📗 Системи_рівнянь.xlsx — Microsoft Excel</span>
+                <span>Автоматизація обчислень</span>
+            </div>
+            <div class="excel-formulabar">
+                <div class="excel-cell-ref">${config.activeCell || 'B2'}</div>
+                <span class="excel-fx">fx</span>
+                <div class="excel-formula-display" id="excel-fx-bar">${config.formulaPreview || ''}</div>
+            </div>
+            <table class="excel-table">
+                <thead>
+                    <tr>
+                        <th></th><th>A</th><th>B</th><th>C</th><th>D</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHTML}</tbody>
+            </table>
+        </div>`;
+    }
+
+    // --- 10 ЕТАПІВ ПРАКТИКУМУ (ЗА ПРЕЗЕНТАЦІЄЮ УРОКУ 15) ---
+    const stagesDB = [
+        {
+            mode: 'mcq',
+            env: 'gran',
+            granConfig: {
+                minX: -5, maxX: 5, minY: -5, maxY: 5,
+                objType: 'Явна: Y=Y(X)',
+                answersText: 'Система готова до роботи.\nНаведіть курсор на вікно Графік.'
+            },
+            theoryTitle: 'Інтерфейс математичного процесора GRAN1',
+            theoryHTML: `<p><strong>GRAN1</strong> (від англ. <em>GRaphic ANalysis</em> — графічний аналіз) — вільно розповсюджуваний математичний процесор, створений у НПУ ім. М. П. Драгоманова під керівництвом академіка М. І. Жалдака.</p>
+                         <p>Після запуску програми відкривається головне вікно та <strong>три підлеглі вікна</strong>:</p>
+                         <ul>
+                            <li><strong>«Графік»</strong> — координатна площина для побудови графіків (за замовчуванням межі осей від $-5$ до $5$);</li>
+                            <li><strong>«Список об’єктів»</strong> — вибір типу залежності та список введених функцій і рівнянь;</li>
+                            <li><strong>«Відповіді»</strong> — виведення числових результатів виконаних операцій.</li>
+                         </ul>`,
+            question: 'У якому підлеглому вікні програми GRAN1 обирають тип залежності (явна, неявна, таблична) та переглядають перелік введених рівнянь?',
+            options: [
+                { text: 'У вікні «Список об’єктів»', correct: true },
+                { text: 'У вікні «Відповіді»', correct: false },
+                { text: 'У вікні «Графік»', correct: false },
+                { text: 'У меню «Допомога» (F1)', correct: false }
+            ],
+            explanation: 'Саме у вікні «Список об’єктів» обирається тип об’єкта та зберігаються всі введені залежності.'
+        },
+        {
+            mode: 'mcq',
+            env: 'gran',
+            granConfig: {
+                minX: -5, maxX: 5, minY: -5, maxY: 5,
+                objType: 'Неявна: 0=G(X,Y)',
+                objects: [
+                    { color: '#ef4444', label: '0=x+3*y-9' },
+                    { color: '#22c55e', label: '0=X^2-Y^2-4' }
+                ],
+                answersText: 'Відмічено об’єктів: 2\nТип: Неявна: 0=G(X,Y)'
+            },
+            theoryTitle: 'Тип залежності для систем рівнянь у GRAN1',
+            theoryHTML: `<p>У вікні <strong>«Список об’єктів»</strong> є спадний список типів залежностей:</p>
+                         <ul>
+                            <li><code>Явна: Y=Y(X)</code> — використовується для побудови графіка функції $y = f(x)$ та знаходження коренів рівняння $f(x) = 0$;</li>
+                            <li><code>Неявна: 0=G(X,Y)</code> — використовується для розв’язування <strong>систем рівнянь</strong> із двома змінними $x$ та $y$, де кожне рівняння записують у вигляді $0 = G(x, y)$.</li>
+                         </ul>`,
+            question: 'Який тип об’єкта необхідно вибрати у вікні «Список об’єктів» програми GRAN1, щоб побудувати графіки рівнянь системи вигляду $x + 3y = 9$ та $x^2 - y^2 = 4$?',
+            options: [
+                { text: 'Неявна: 0=G(X,Y)', correct: true },
+                { text: 'Явна: Y=Y(X)', correct: false },
+                { text: 'Таблична: Xi, Y(Xi)', correct: false },
+                { text: 'Статистична вибірка', correct: false }
+            ],
+            explanation: 'Рівняння з двома змінними x та y подають у вигляді 0=G(X,Y) (неявна залежність).'
+        },
+        {
+            mode: 'input',
+            env: 'gran',
+            granConfig: {
+                minX: -5, maxX: 5, minY: -5, maxY: 5,
+                objType: 'Неявна: 0=G(X,Y)',
+                objects: [{ color: '#2563eb', label: '0=x-y-1' }],
+                curves: [{ color: '#2563eb', fn: x => x - 1 }],
+                answersText: 'Введіть друге рівняння у вигляді 0=G(X,Y)'
+            },
+            theoryTitle: 'Запис рівняння системи у форматі GRAN1',
+            theoryHTML: `<p>Щоб ввести рівняння системи у вікно <em>«Введення виразу залежності»</em> програми GRAN1 (тип <code>Неявна: 0=G(X,Y)</code>), усі доданки потрібно перенести в одну частину, щоб утворився вираз, рівний нулю.</p>
+                         <p><strong>Правила синтаксису GRAN1:</strong></p>
+                         <ul>
+                            <li>оператор множення <code>*</code> обов’язковий (наприклад, <code>2*x</code>, а не <code>2x</code>);</li>
+                            <li>піднесення до степеня позначається символом <code>^</code> (наприклад, <code>x^2</code>).</li>
+                         </ul>
+                         <p><em>Приклад:</em> рівняння $x + 3y = 9$ записується у поле <code>0=</code> як <code>x+3*y-9</code>.</p>`,
+            question: 'Перше рівняння системи $x - y = 1$ вже побудовано синьою лінією. Перетвори друге рівняння системи $2x + y = 5$ для поля «0 = ...» у GRAN1 та введи праву частину виразу:',
+            inputPrompt: 'Введіть вираз після знака «0 =» (наприклад: x+3*y-9):',
+            validateInput: (val) => {
+                const clean = val.replace(/\s+/g, '').toLowerCase().replace(/^0=/, '');
+                const valid = ['2*x+y-5', 'y+2*x-5', '5-2*x-y', '5-y-2*x', '-2*x-y+5', '-y-2*x+5'];
+                return valid.includes(clean);
+            },
+            onSuccessVisual: () => {
+                const list = document.getElementById('gran-obj-list');
+                if (list) {
+                    list.innerHTML += `<div class="gran-obj-item"><input type="checkbox" checked disabled><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border:1px solid #000;"></span><span>0=2*x+y-5</span></div>`;
+                }
+                const ans = document.getElementById('gran-ans-box');
+                if (ans) ans.textContent = 'Графіки побудовано!\nТочка перетину: X = 2, Y = 1';
+                drawGranCanvas({
+                    minX: -5, maxX: 5, minY: -5, maxY: 5,
+                    curves: [
+                        { color: '#2563eb', fn: x => x - 1 },
+                        { color: '#ef4444', fn: x => 5 - 2 * x }
+                    ],
+                    points: [{ x: 2, y: 1 }]
+                });
+            },
+            correctSample: '2*x+y-5',
+            explanation: 'Переносимо 5 у ліву частину та ставимо знак множення: 2*x+y-5. Графіки перетнулися в точці (2; 1).'
+        },
+        {
+            mode: 'mcq',
+            env: 'gran',
+            granConfig: {
+                minX: -4, maxX: 6, minY: -4, maxY: 6,
+                objType: 'Неявна: 0=G(X,Y)',
+                objects: [
+                    { color: '#ef4444', label: '0=x+y-5' },
+                    { color: '#16a34a', label: '0=x^2-y-1' }
+                ],
+                curves: [
+                    { color: '#ef4444', fn: x => 5 - x },
+                    { color: '#16a34a', fn: x => x * x - 1 }
+                ],
+                points: [{ x: 2, y: 3 }, { x: -3, y: 8 }],
+                answersText: 'Побудовано 2 об’єкти.\nАналіз перетинів на [-4; 6]'
+            },
+            theoryTitle: 'Визначення розв’язків системи рівнянь за графіками',
+            theoryHTML: `<p>Щоб знайти наближені значення розв’язків системи двох рівнянь у GRAN1, потрібно:</p>
+                         <ol style="margin-left:20px;line-height:1.6;">
+                            <li>Побудувати графіки обох рівнянь на одній координатній площині;</li>
+                            <li>Установити послідовно вказівник миші в <strong>усі точки перетину цих графіків</strong>;</li>
+                            <li>Зчитати координати $(x; y)$ цих точок у лівому верхньому куті вікна «Графік».</li>
+                         </ol>
+                         <p><strong>Важливо:</strong> якщо графіки перетинаються за межами поточного вікна, необхідно змінити проміжки побудови по осях $Ox$ та $Oy$!</p>`,
+            question: 'Уважно розглянь побудовані графіки системи $x + y = 5$ та $y = x^2 - 1$ у вікні GRAN1. Яка пара чисел є розв’язком цієї системи на видимій ділянці координатної площини?',
+            options: [
+                { text: 'x = 2; y = 3', correct: true },
+                { text: 'x = 0; y = 5', correct: false },
+                { text: 'x = 1; y = 0', correct: false },
+                { text: 'x = 5; y = 2', correct: false }
+            ],
+            explanation: 'Пряма та парабола перетинаються у точці з координатами (2; 3), що задовольняє обидва рівняння: 2 + 3 = 5 та 2² - 1 = 3.'
+        },
+        {
+            mode: 'mcq',
+            env: 'gran',
+            granConfig: {
+                minX: -5, maxX: 5, minY: -5, maxY: 5,
+                highlightTool: 'create',
+                objType: 'Явна: Y=Y(X)',
+                answersText: 'Очікування створення об’єкта...'
+            },
+            theoryTitle: 'Панель інструментів вікна GRAN1',
+            theoryHTML: `<p>Зліва у головному вікні програми GRAN1 розташована <strong>Панель інструментів</strong> для швидкого виконання команд:</p>
+                         <ul>
+                            <li><code>f+</code> — <strong>Створити об’єкт</strong> (відкриває діалогове вікно введення формули);</li>
+                            <li><code>📈</code> (перша кнопка зверху) — <strong>Побудувати графік</strong>;</li>
+                            <li><code>+</code> — <strong>Очистити</strong> вікно «Графік»;</li>
+                            <li><code>M-</code> / <code>M+</code> — зменшити або збільшити масштаб;</li>
+                            <li><code>-5 5</code> — повернути початковий масштаб.</li>
+                         </ul>`,
+            question: 'Яку кнопку на Панелі інструментів GRAN1 (підсвічена рамкою зліва) потрібно натиснути, щоб додати нове рівняння чи функцію до «Списку об’єктів»?',
+            options: [
+                { text: 'Кнопку «f+» (Створити об’єкт)', correct: true },
+                { text: 'Кнопку «+» (Очистити вікно Графік)', correct: false },
+                { text: 'Кнопку «Ma» (Автоматичний масштаб)', correct: false },
+                { text: 'Кнопку «Зберегти файл» (дискета)', correct: false }
+            ],
+            explanation: 'Кнопка f+ відповідає команді меню Об’єкт → Створити та відкриває вікно введення виразу залежності.'
+        },
+        {
+            mode: 'input',
+            env: 'gran',
+            granConfig: {
+                minX: -2, maxX: 10, minY: -120, maxY: 30,
+                objType: 'Явна: Y=Y(X)',
+                answersText: 'Приклад зі слайду 21:\nРівняння x³ - 9x² + 6 = 0'
+            },
+            theoryTitle: 'Розв’язування рівнянь з однією змінною у GRAN1',
+            theoryHTML: `<p>Для знаходження наближених коренів рівняння вигляду $f(x) = 0$ (наприклад, кубічного рівняння $x^3 - 9x^2 + 6 = 0$ зі слайду презентації):</p>
+                         <ol style="margin-left:20px;line-height:1.6;">
+                            <li>Обираємо тип залежності <code>Явна: Y=Y(X)</code>;</li>
+                            <li>Записуємо функцію у вигляді <code>Y(X) = X^3 - 9*X^2 + 6</code>;</li>
+                            <li>Будуємо графік і знаходимо <strong>точки перетину графіка з віссю Ox</strong> (де $y = 0$).</li>
+                         </ol>`,
+            question: 'Відтвори запис правої частини функції Y(X) для розв’язування рівняння $x^3 - 9x^2 + 6 = 0$ у синтаксисі GRAN1 (використовуй * для множення та ^ для степеня):',
+            inputPrompt: 'Введіть вираз для Y(X) = ... :',
+            validateInput: (val) => {
+                const clean = val.replace(/\s+/g, '').toLowerCase().replace(/^y\(x\)=|^y=/, '');
+                return clean === 'x^3-9*x^2+6' || clean === 'x^3+6-9*x^2';
+            },
+            onSuccessVisual: () => {
+                const list = document.getElementById('gran-obj-list');
+                if (list) {
+                    list.innerHTML = `<div class="gran-obj-item"><input type="checkbox" checked disabled><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border:1px solid #000;"></span><span>Y(X)=X^3-9*X^2+6</span></div>`;
+                }
+                const ans = document.getElementById('gran-ans-box');
+                if (ans) ans.textContent = 'Корені (перетин з Ox):\nx₁ ≈ -0.78; x₂ ≈ 0.86; x₃ ≈ 8.93';
+                drawGranCanvas({
+                    minX: -2, maxX: 10, minY: -120, maxY: 30,
+                    curves: [{ color: '#ef4444', fn: x => Math.pow(x, 3) - 9 * Math.pow(x, 2) + 6 }],
+                    points: [{ x: -0.78, y: 0 }, { x: 0.86, y: 0 }, { x: 8.93, y: 0 }]
+                });
+            },
+            correctSample: 'X^3-9*X^2+6',
+            explanation: 'У GRAN1 вираз записується як X^3-9*X^2+6. Зверни увагу: третій корінь x ≈ 8.93 видно лише при розширенні проміжку MaxX до 10!'
+        },
+        {
+            mode: 'input',
+            env: 'excel',
+            excelConfig: {
+                activeCell: 'B2',
+                formulaPreview: 'Введіть формулу для y1 = 2x - 1',
+                rows: [
+                    ['<b>x</b>', '<b>y₁ = 2x - 1</b>', '<b>y₂ = 5 - x</b>', '<b>Різниця |y₁ - y₂|</b>'],
+                    ['0', '?', '5', '6'],
+                    ['1', '1', '4', '3'],
+                    ['2', '3', '3', '0']
+                ]
+            },
+            theoryTitle: 'Табулювання функцій у Microsoft Excel для систем рівнянь',
+            theoryHTML: `<p>У табличному процесорі <strong>Excel</strong> систему рівнянь вигляду $\\begin{cases} y = f_1(x) \\\\ y = f_2(x) \\end{cases}$ можна розв’язати таблично або графічно (побудувавши точкову діаграму).</p>
+                         <p><strong>Правила запису формул в Excel:</strong></p>
+                         <ul>
+                            <li>будь-яка формула починається зі знака <code>=</code>;</li>
+                            <li>замість змінної $x$ вказується адреса комірки зі значенням $x$ (наприклад, <code>A2</code>);</li>
+                            <li>знак множення <code>*</code> обов’язковий: <code>=2*A2-1</code>.</li>
+                         </ul>`,
+            question: 'У стовпці A записані значення аргументу x (у комірці A2 міститься 0). Введи формулу Excel для комірки B2, щоб обчислити значення першого рівняння системи $y_1 = 2x - 1$:',
+            inputPrompt: 'Введіть формулу для комірки B2 (починаючи зі знака =):',
+            validateInput: (val) => {
+                const clean = val.replace(/\s+/g, '').toUpperCase();
+                return clean === '=2*A2-1' || clean === '=A2*2-1' || clean === '=-1+2*A2';
+            },
+            onSuccessVisual: () => {
+                const c = document.getElementById('cell-B2');
+                const bar = document.getElementById('excel-fx-bar');
+                if (c) c.textContent = '-1';
+                if (bar) bar.textContent = '=2*A2-1';
+            },
+            correctSample: '=2*A2-1',
+            explanation: 'Формула =2*A2-1 обчислює значення -1. У рядку 4 (при x = 2) значення y₁ та y₂ збігаються (дорівнюють 3), отже розв’язок системи: (2; 3).'
+        },
+        {
+            mode: 'input',
+            env: 'excel',
+            excelConfig: {
+                activeCell: 'D3',
+                formulaPreview: 'Перевірка збігу значень функцій',
+                rows: [
+                    ['<b>x</b>', '<b>y₁ = x²</b>', '<b>y₂ = x + 2</b>', '<b>|y₁ - y₂|</b>'],
+                    ['1', '1', '3', '2'],
+                    ['2', '4', '4', '?'],
+                    ['3', '9', '5', '4']
+                ]
+            },
+            theoryTitle: 'Метод наближеного пошуку кореня в Excel (мінімум модуля різниці)',
+            theoryHTML: `<p>Якщо розв’язок системи рівнянь не є цілим числом, в Excel зручно обчислити модуль різниці між лівою та правою частинами: $|y_1 - y_2|$.</p>
+                         <p>Для обчислення модуля числа в Excel використовується вбудована функція <strong><code>ABS(...)</code></strong>.</p>
+                         <p><em>Приклад:</em> для рядка 2 формула має вигляд <code>=ABS(B2-C2)</code>. Там, де значення модуля різниці дорівнює <code>0</code> (або найближче до нуля), знаходиться розв’язок системи!</p>`,
+            question: 'Запиши формулу Excel для комірки D3, яка обчислює модуль різниці між значеннями у комірках B3 та C3 за допомогою функції ABS:',
+            inputPrompt: 'Введіть формулу Excel для комірки D3:',
+            validateInput: (val) => {
+                const clean = val.replace(/\s+/g, '').toUpperCase();
+                return clean === '=ABS(B3-C3)' || clean === '=ABS(C3-B3)';
+            },
+            onSuccessVisual: () => {
+                const c = document.getElementById('cell-D3');
+                const bar = document.getElementById('excel-fx-bar');
+                if (c) c.textContent = '0';
+                if (bar) bar.textContent = '=ABS(B3-C3)';
+            },
+            correctSample: '=ABS(B3-C3)',
+            explanation: 'Функція =ABS(B3-C3) повертає 0 при x = 2, що підтверджує корінь системи (2; 4).'
+        },
+        {
+            mode: 'mcq',
+            env: 'excel',
+            excelConfig: {
+                activeCell: 'B5',
+                formulaPreview: 'Службове слово Excel для пошуку розв’язку',
+                rows: [
+                    ['<b>Змінна x</b>', '<b>2</b>', '<b>Формула</b>', '<b>=A2^3-9*A2^2+6</b>'],
+                    ['<b>Цільове значення</b>', '<b>0</b>', '<b>Інструмент</b>', '<b>Дані → Аналіз «Якщо»</b>']
+                ]
+            },
+            theoryTitle: 'Інструмент «Підбір параметра» (Goal Seek) в Excel',
+            theoryHTML: `<p>Окрім побудови графіків та таблиць, в Excel є вбудований чисельний інструмент <strong>«Підбір параметра»</strong> (<em>Дані → Аналіз «Якщо» → Підбір параметра</em>).</p>
+                         <p>Він автоматично підбирає таке значення в комірці зі змінною $x$, при якому формула рівняння набуває потрібного цільового значення (наприклад, <code>0</code>).</p>`,
+            question: 'Який вбудований інструмент Microsoft Excel дозволяє автоматично знайти значення змінної x, при якому формула рівняння набуває заданого значення (наприклад, 0)?',
+            options: [
+                { text: 'Підбір параметра (Дані → Аналіз «Якщо»)', correct: true },
+                { text: 'Умовне форматування (Головна → Стилі)', correct: false },
+                { text: 'Перевірка орфографії (Рецензування)', correct: false },
+                { text: 'Закріплення областей (Вигляд)', correct: false }
+            ],
+            explanation: 'Інструмент «Підбір параметра» реалізує чисельний метод наближеного розв’язування рівнянь без ручного перебору.'
+        },
+        {
+            mode: 'mcq',
+            env: 'gran',
+            granConfig: {
+                minX: -5, maxX: 5, minY: -5, maxY: 5,
+                curves: [{ color: '#ef4444', fn: x => 0.15 * (x - 7) * (x - 8) }],
+                answersText: 'Увага! На проміжку [-5; 5]\nперетинів не виявлено!'
+            },
+            theoryTitle: 'Важливе застереження при графічному розв’язуванні',
+            theoryHTML: `<p>У презентації наголошується на важливому правилі: графічний метод у GRAN1 знаходить усі корені рівняння або системи <strong>лише на заданих проміжках</strong> $[A; B]$ по осі $Ox$ та $[A_y; B_y]$ по осі $Oy$.</p>
+                         <p>Якщо графіки перетинаються за межами видимого вікна (наприклад, при $x = 7.5$), користувач може помилково вирішити, що розв’язків немає. Тому необхідно аналізувати функцію та <strong>змінювати межі побудови (масштаб)</strong>.</p>`,
+            question: 'Ви побудували графіки системи рівнянь у GRAN1 на стандартному проміжку [-5; 5], але точок перетину на екрані не видно. Який правильний наступний крок?',
+            options: [
+                { text: 'Змінити межі побудови (масштаб) по осях Ox та Oy і перевірити інші проміжки', correct: true },
+                { text: 'Одразу зробити висновок, що система рівнянь гарантовано не має жодного розв’язку', correct: false },
+                { text: 'Закрити вікно «Відповіді», щоб графіки самі перемістилися в центр', correct: false },
+                { text: 'Змінити колір лінії графіка з червоного на зелений', correct: false }
+            ],
+            explanation: 'Розв’язки можуть лежати поза межами [-5; 5], тому зміна діапазону побудови по осях Ox та Oy є обов’язковим кроком аналізу.'
+        }
+    ];
+
+    // --- СТАН КВЕСТУ ---
+    let shuffledStages = [];
+    let currentIndex = 0;
+    let score = 0;
+
+    // --- ЕЛЕМЕНТИ DOM ---
+    const screenStart = document.getElementById('screen-start');
+    const screenStage = document.getElementById('screen-stage');
+    const screenResult = document.getElementById('screen-result');
+
+    const phaseTheory = document.getElementById('phase-theory');
+    const phaseTask = document.getElementById('phase-task');
+
+    const hudStep = document.getElementById('hud-step');
+    const hudScore = document.getElementById('hud-score');
+    const progressFill = document.getElementById('progress-fill');
+
+    const visualEnv = document.getElementById('visual-environment');
+    const mcqArea = document.getElementById('mcq-area');
+    const inputArea = document.getElementById('input-area');
+    const userFormulaInput = document.getElementById('user-formula');
+    const btnSubmitFormula = document.getElementById('btn-submit-formula');
+    const feedbackBox = document.getElementById('feedback-box');
+    const btnNext = document.getElementById('btn-next');
+
+    function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    document.getElementById('sound-btn').addEventListener('click', (e) => {
+        sfx.enabled = !sfx.enabled;
+        e.target.textContent = sfx.enabled ? '🔊 Звук: УВІМК' : '🔇 Звук: ВИМК';
+        if (sfx.enabled) sfx.click();
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startQuiz);
+    document.getElementById('btn-restart').addEventListener('click', startQuiz);
+
+    function startQuiz() {
+        sfx.click();
+        shuffledStages = shuffle(stagesDB);
+        currentIndex = 0;
+        score = 0;
+        hudScore.textContent = 'Бали: 0';
+
+        screenStart.classList.add('hidden');
+        screenResult.classList.add('hidden');
+        screenStage.classList.remove('hidden');
+
+        loadStage();
+    }
+
+    function loadStage() {
+        const st = shuffledStages[currentIndex];
+        hudStep.textContent = `Етап: ${currentIndex + 1} / ${shuffledStages.length}`;
+        progressFill.style.width = `${(currentIndex / shuffledStages.length) * 100}%`;
+
+        phaseTheory.classList.remove('hidden');
+        phaseTask.classList.add('hidden');
+        feedbackBox.className = 'feedback-msg';
+        feedbackBox.textContent = '';
+        btnNext.classList.add('hidden');
+
+        document.getElementById('th-num').textContent = currentIndex + 1;
+        document.getElementById('th-title').textContent = st.theoryTitle;
+        document.getElementById('th-body').innerHTML = st.theoryHTML;
+    }
+
+    document.getElementById('btn-to-task').addEventListener('click', () => {
+        sfx.click();
+        phaseTheory.classList.add('hidden');
+        phaseTask.classList.remove('hidden');
+        renderTask();
+    });
+
+    document.getElementById('btn-show-theory').addEventListener('click', () => {
+        sfx.click();
+        phaseTask.classList.add('hidden');
+        phaseTheory.classList.remove('hidden');
+    });
+
+    function renderTask() {
+        const st = shuffledStages[currentIndex];
+        document.getElementById('task-num').textContent = currentIndex + 1;
+        document.getElementById('task-question').textContent = st.question;
+
+        // Рендер візуального вікна GRAN1 або Excel
+        if (st.env === 'gran') {
+            visualEnv.innerHTML = buildGranHTML(st.granConfig);
+            drawGranCanvas(st.granConfig);
+        } else {
+            visualEnv.innerHTML = buildExcelHTML(st.excelConfig);
+        }
+
+        mcqArea.innerHTML = '';
+        mcqArea.classList.add('hidden');
+        inputArea.classList.add('hidden');
+
+        if (st.mode === 'mcq') {
+            mcqArea.classList.remove('hidden');
+            const mixed = shuffle(st.options);
+            mixed.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<strong style="color:var(--accent-blue);">${String.fromCharCode(65 + idx)}.</strong> <span>${opt.text}</span>`;
+                btn.addEventListener('click', () => checkMcq(btn, opt.correct, mixed, st.explanation));
+                mcqArea.appendChild(btn);
+            });
+        } else if (st.mode === 'input') {
+            inputArea.classList.remove('hidden');
+            document.getElementById('input-prompt').textContent = st.inputPrompt;
+            userFormulaInput.value = '';
+            userFormulaInput.disabled = false;
+            btnSubmitFormula.disabled = false;
+            setTimeout(() => userFormulaInput.focus(), 100);
+        }
+    }
+
+    function checkMcq(btn, isCorrect, mixed, explanation) {
+        const all = mcqArea.querySelectorAll('.option-btn');
+        all.forEach(b => b.disabled = true);
+
+        if (isCorrect) {
+            sfx.success();
+            btn.classList.add('correct');
+            score++;
+            hudScore.textContent = `Бали: ${score}`;
+            showFeedback(true, `✅ Правильно! (+1 бал) ${explanation}`);
+        } else {
+            sfx.error();
+            btn.classList.add('wrong');
+            all.forEach((b, i) => { if (mixed[i].correct) b.classList.add('correct'); });
+            showFeedback(false, `❌ Помилка! (0 балів) ${explanation}`);
+        }
+        revealNext();
+    }
+
+    btnSubmitFormula.addEventListener('click', evaluateFormulaInput);
+    userFormulaInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !btnSubmitFormula.disabled) evaluateFormulaInput();
+    });
+
+    function evaluateFormulaInput() {
+        const st = shuffledStages[currentIndex];
+        const raw = userFormulaInput.value.trim();
+        if (!raw) return;
+
+        userFormulaInput.disabled = true;
+        btnSubmitFormula.disabled = true;
+
+        if (st.validateInput(raw)) {
+            sfx.success();
+            score++;
+            hudScore.textContent = `Бали: ${score}`;
+            if (st.onSuccessVisual) st.onSuccessVisual();
+            showFeedback(true, `✅ Формулу прийнято та виконано! (+1 бал) ${st.explanation}`);
+        } else {
+            sfx.error();
+            if (st.onSuccessVisual) st.onSuccessVisual();
+            showFeedback(false, `❌ Неправильний синтаксис формули! Правильний запис: ${st.correctSample}. ${st.explanation}`);
+        }
+        revealNext();
+    }
+
+    function showFeedback(ok, msg) {
+        feedbackBox.textContent = msg;
+        feedbackBox.className = `feedback-msg show ${ok ? 'ok' : 'err'}`;
+    }
+
+    function revealNext() {
+        btnNext.textContent = (currentIndex === shuffledStages.length - 1)
+            ? 'Завершити практикум та отримати оцінку 🏁'
+            : 'Наступний етап ➔';
+        btnNext.classList.remove('hidden');
+    }
+
+    btnNext.addEventListener('click', () => {
+        sfx.click();
+        currentIndex++;
+        if (currentIndex < shuffledStages.length) {
+            loadStage();
+        } else {
+            showFinalResult();
+        }
+    });
+
+    function showFinalResult() {
+        sfx.finish();
+        progressFill.style.width = '100%';
+        hudStep.textContent = 'Завершено';
+
+        screenStage.classList.add('hidden');
+        screenResult.classList.remove('hidden');
+
+        const total = shuffledStages.length;
+        const wrong = total - score;
+        const pct = Math.round((score / total) * 100);
+
+        document.getElementById('res-score').textContent = score;
+        document.getElementById('res-ok').textContent = score;
+        document.getElementById('res-err').textContent = wrong;
+        document.getElementById('res-pct').textContent = `${pct}%`;
+
+        let verdict = '';
+        if (score >= 9) {
+            verdict = `<span class="theory-tag">🏆 Відмінний результат</span>
+                       <p>Ти бездоганно володієш алгоритмами розв’язування рівнянь і систем рівнянь у GRAN1 та Excel, а також умієш грамотно записувати математичні вирази та формули.</p>`;
+        } else if (score >= 7) {
+            verdict = `<span class="theory-tag">👍 Добра підготовка</span>
+                       <p>Ти впевнено орієнтуєшся в інтерфейсі GRAN1 та основних прийомах роботи в Excel. Зверни увагу на синтаксис запису формул у тих завданнях, де виникли неточності.</p>`;
+        } else if (score >= 4) {
+            verdict = `<span class="theory-tag">⚠️ Початковий рівень</span>
+                       <p>Базові принципи роботи засвоєно, але варто повторити правила запису неявних залежностей у GRAN1 та формул у табличному процесорі Excel.</p>`;
+        } else {
+            verdict = `<span class="theory-tag">📘 Потрібне повторення</span>
+                       <p>Рекомендуємо ще раз уважно прочитати теоретичні модулі перед кожним етапом і пройти симулятор повторно.</p>`;
+        }
+
+        document.getElementById('res-comment').innerHTML = verdict;
+    }
+</script>
+
+</body>
+</html>
