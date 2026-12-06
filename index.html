@@ -1,1341 +1,893 @@
-<!DOCTYPE html>
+html_code = """<!DOCTYPE html>
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Симулятор: Розв'язування систем рівнянь у GRAN1 та Excel</title>
+    <title>DataLab 10: Візуалізація рядів та трендів даних 📊📈</title>
     <style>
         :root {
-            --bg-app: #0f172a;
-            --bg-card: #1e293b;
-            --bg-theory: #172554;
-            --accent-blue: #38bdf8;
-            --accent-green: #22c55e;
-            --accent-red: #ef4444;
+            --bg-main: #060b19;
+            --card-bg: #0f172a;
+            --panel-bg: #020617;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
             --accent-amber: #f59e0b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border-dark: #334155;
-            /* Кольори класичного інтерфейсу GRAN1 */
-            --gran-win-bg: #f0f0f0;
-            --gran-title-bar: linear-gradient(90deg, #0058e6, #2883ff);
-            --gran-border: #828790;
-            /* Кольори Excel */
-            --excel-green: #107c41;
-            --excel-header: #e6e6e6;
+            --accent-purple: #8b5cf6;
+            --accent-rose: #f43f5e;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #1e293b;
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
 
         body {
-            background-color: var(--bg-app);
-            background-image: radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 45%);
-            color: var(--text-main);
+            background-color: var(--bg-main);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(6, 182, 212, 0.08), transparent 30%),
+                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.08), transparent 30%);
+            color: var(--text-primary);
             min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 1.9rem;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Навігація режимів */
+        .mode-tabs {
             display: flex;
             justify-content: center;
-            align-items: center;
-            padding: 18px;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
         }
 
-        .app-shell {
-            width: 100%;
-            max-width: 960px;
-            background: var(--bg-card);
-            border: 1px solid var(--border-dark);
-            border-radius: 16px;
-            box-shadow: 0 25px 55px rgba(0, 0, 0, 0.65);
-            overflow: hidden;
+        .tab-btn {
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.25s ease;
         }
 
-        /* Верхня панель */
-        .top-bar {
-            background: #0b1120;
-            padding: 15px 24px;
-            border-bottom: 1px solid var(--border-dark);
+        .tab-btn.active {
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.25);
+        }
+
+        /* Прогрес-бар квесту */
+        .progress-container {
+            margin-bottom: 20px;
+        }
+
+        .progress-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .brand {
-            font-weight: 700;
-            font-size: 0.92rem;
-            color: var(--accent-blue);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            letter-spacing: 0.5px;
-        }
-
-        .hud-right {
-            display: flex;
-            align-items: center;
-            gap: 14px;
             font-size: 0.9rem;
+            color: var(--accent-emerald);
+            margin-bottom: 6px;
+            font-weight: 600;
         }
 
-        .btn-sound {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-dark);
-            color: var(--text-main);
-            padding: 6px 12px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            transition: 0.2s;
-        }
-
-        .btn-sound:hover {
-            border-color: var(--accent-blue);
-            color: var(--accent-blue);
-        }
-
-        .progress-line {
-            height: 5px;
-            background: #0f172a;
+        .progress-track {
             width: 100%;
+            height: 10px;
+            background: var(--card-bg);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
         }
 
         .progress-fill {
             height: 100%;
             width: 0%;
-            background: linear-gradient(90deg, #0284c7, #38bdf8, #22c55e);
-            transition: width 0.35s ease;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+            transition: width 0.4s ease;
         }
 
-        /* Контентна частина */
-        .stage-content {
-            padding: 28px;
+        /* Сітка квест-симулятора */
+        .simulator-layout {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 20px;
         }
 
-        h1 {
-            font-size: 1.7rem;
-            margin-bottom: 12px;
+        @media (max-width: 860px) {
+            .simulator-layout {
+                grid-template-columns: 1fr;
+            }
         }
 
-        h2 {
-            font-size: 1.25rem;
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .card.shake {
+            animation: shake 0.4s ease;
+            border-color: var(--accent-rose);
+        }
+
+        .card.glow-ok {
+            animation: glowOk 0.5s ease;
+            border-color: var(--accent-emerald);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25%, 75% { transform: translateX(-6px); }
+            50% { transform: translateX(6px); }
+        }
+
+        @keyframes glowOk {
+            0% { box-shadow: 0 0 0 rgba(16, 185, 129, 0); }
+            50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.4); }
+            100% { box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5); }
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(139, 92, 246, 0.15);
+            color: #c4b5fd;
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .theory-tip {
+            background: rgba(6, 182, 212, 0.08);
+            border-left: 3px solid var(--accent-cyan);
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9rem;
+            color: #cffafe;
+            margin-bottom: 14px;
+            line-height: 1.45;
+        }
+
+        /* Таблиця Excel-заготовки */
+        .excel-box {
+            background: var(--panel-bg);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 14px;
+            overflow-x: auto;
+        }
+
+        .excel-title {
+            font-size: 0.8rem;
+            color: var(--accent-emerald);
+            margin-bottom: 6px;
+            font-family: monospace;
+        }
+
+        table.excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        table.excel-table th {
+            background: #1e293b;
+            color: var(--accent-amber);
+            padding: 6px 8px;
+            border: 1px solid #334155;
+        }
+
+        table.excel-table td {
+            padding: 5px 8px;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+        }
+
+        .q-title {
+            font-size: 1.08rem;
+            font-weight: 600;
             margin-bottom: 14px;
             line-height: 1.4;
         }
 
-        p {
-            line-height: 1.6;
-            margin-bottom: 14px;
-        }
-
-        /* Блок теорії */
-        .theory-panel {
-            background: var(--bg-theory);
-            border-left: 4px solid var(--accent-blue);
-            border-radius: 10px;
-            padding: 18px 22px;
-            margin-bottom: 22px;
-        }
-
-        .theory-tag {
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--accent-blue);
-            font-weight: 700;
-            margin-bottom: 8px;
-            display: block;
-        }
-
-        .theory-panel ul {
-            margin-left: 20px;
-            margin-top: 8px;
-            line-height: 1.55;
-        }
-
-        .theory-panel li {
-            margin-bottom: 5px;
-        }
-
-        /* ВІЗУАЛЬНА МОДЕЛЬ ВІКНА GRAN1 */
-        .gran-mockup {
-            background: #d4d0c8;
-            border: 2px solid #404040;
-            border-radius: 6px;
-            color: #000;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-            overflow: hidden;
-            font-family: Tahoma, Arial, sans-serif;
-            font-size: 12px;
-        }
-
-        .gran-main-title {
-            background: var(--gran-title-bar);
-            color: #fff;
-            padding: 5px 10px;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .gran-icon-g {
-            background: #ffeb3b;
-            color: #000;
-            font-weight: 900;
-            padding: 0 4px;
-            border: 1px solid #000;
-            font-size: 11px;
-        }
-
-        .gran-menubar {
-            background: #f0f0f0;
-            padding: 4px 10px;
-            border-bottom: 1px solid #a0a0a0;
-            display: flex;
-            gap: 14px;
-            font-size: 12px;
-        }
-
-        .gran-workspace {
+        .options-grid {
             display: grid;
-            grid-template-columns: 36px 1.25fr 1fr;
-            min-height: 290px;
-            background: #808080;
-            gap: 3px;
-            padding: 3px;
-        }
-
-        @media (max-width: 720px) {
-            .gran-workspace {
-                grid-template-columns: 1fr;
-            }
-            .gran-toolbar {
-                flex-direction: row !important;
-                flex-wrap: wrap;
-            }
-        }
-
-        .gran-toolbar {
-            background: #f0f0f0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 4px 2px;
-            gap: 4px;
-            border: 1px solid #999;
-        }
-
-        .gran-tool-btn {
-            width: 28px;
-            height: 26px;
-            background: #e1e1e1;
-            border: 1px solid #adadad;
-            font-size: 11px;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: default;
-        }
-
-        .gran-tool-btn.highlight {
-            background: #fff3cd;
-            border: 2px solid #d97706;
-            color: #b45309;
-        }
-
-        .gran-subwin {
-            background: #fff;
-            border: 1px solid #666;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .gran-sub-title {
-            background: linear-gradient(90deg, #4b6cb7, #182848);
-            color: #fff;
-            padding: 3px 8px;
-            font-size: 11px;
-            font-weight: bold;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .gran-canvas-wrap {
-            position: relative;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 4px;
-            background: #ffffff;
-        }
-
-        .gran-coords-bar {
-            font-size: 11px;
-            color: #111;
-            font-family: Consolas, monospace;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        canvas.gran-canvas {
-            width: 100%;
-            height: 220px;
-            display: block;
-            cursor: crosshair;
-        }
-
-        .gran-right-col {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-        }
-
-        .gran-obj-panel {
-            padding: 6px;
-            background: #f5f5f5;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .gran-select-box {
-            background: #fff;
-            border: 1px solid #7f9db9;
-            padding: 3px 6px;
-            font-size: 11px;
-            font-weight: bold;
-            color: #003399;
-        }
-
-        .gran-obj-list {
-            background: #fff;
-            border: 1px solid #7f9db9;
-            padding: 5px;
-            min-height: 68px;
-            font-family: Consolas, monospace;
-            font-size: 12px;
-        }
-
-        .gran-obj-item {
-            padding: 2px 4px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .gran-ans-box {
-            background: #fff;
-            border: 1px solid #7f9db9;
-            padding: 6px;
-            min-height: 75px;
-            font-family: Consolas, monospace;
-            font-size: 11px;
-            color: #111;
-        }
-
-        /* ВІЗУАЛЬНА МОДЕЛЬ EXCEL */
-        .excel-mockup {
-            background: #fff;
-            border: 2px solid var(--excel-green);
-            border-radius: 6px;
-            color: #000;
-            margin-bottom: 20px;
-            overflow: hidden;
-            font-size: 13px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-        }
-
-        .excel-titlebar {
-            background: var(--excel-green);
-            color: #fff;
-            padding: 6px 12px;
-            font-weight: 600;
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-        }
-
-        .excel-formulabar {
-            background: #f3f3f3;
-            padding: 5px 10px;
-            border-bottom: 1px solid #ccc;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: Consolas, monospace;
-        }
-
-        .excel-cell-ref {
-            background: #fff;
-            border: 1px solid #bbb;
-            padding: 2px 8px;
-            min-width: 48px;
-            text-align: center;
-            font-weight: bold;
-        }
-
-        .excel-fx {
-            color: var(--excel-green);
-            font-weight: bold;
-            font-style: italic;
-        }
-
-        .excel-formula-display {
-            background: #fff;
-            border: 1px solid #bbb;
-            padding: 2px 8px;
-            flex: 1;
-            min-height: 22px;
-            color: #0f172a;
-        }
-
-        .excel-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-family: Calibri, Arial, sans-serif;
-        }
-
-        .excel-table th {
-            background: #e6e6e6;
-            border: 1px solid #bfbfbf;
-            padding: 4px 8px;
-            font-weight: 600;
-            color: #333;
-            text-align: center;
-        }
-
-        .excel-table td {
-            border: 1px solid #d4d4d4;
-            padding: 5px 10px;
-            text-align: center;
-        }
-
-        .excel-table td.row-num {
-            background: #e6e6e6;
-            font-weight: 600;
-            width: 36px;
-        }
-
-        .excel-table td.active-cell {
-            border: 2px solid var(--excel-green);
-            background: #ecfdf5;
-            font-weight: bold;
-            color: #065f46;
-        }
-
-        /* Поле введення формули */
-        .formula-input-group {
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid var(--accent-blue);
-            border-radius: 10px;
-            padding: 16px;
-            margin-bottom: 18px;
-        }
-
-        .formula-label {
-            display: block;
-            font-size: 0.9rem;
-            color: var(--accent-blue);
-            margin-bottom: 8px;
-            font-weight: 600;
-        }
-
-        .formula-row {
-            display: flex;
             gap: 10px;
-            flex-wrap: wrap;
         }
 
-        .formula-input {
-            flex: 1;
-            min-width: 220px;
-            background: #0b1120;
-            border: 1px solid #475569;
-            color: #fff;
-            padding: 11px 14px;
-            border-radius: 8px;
-            font-family: Consolas, 'Courier New', monospace;
-            font-size: 1.05rem;
-        }
-
-        .formula-input:focus {
-            outline: none;
-            border-color: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
-        }
-
-        /* Варіанти вибору (MCQ) */
-        .options-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-bottom: 18px;
-        }
-
-        .option-btn {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border-dark);
-            color: var(--text-main);
-            padding: 13px 16px;
-            border-radius: 10px;
+        .opt-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: var(--text-primary);
+            padding: 12px 14px;
+            border-radius: 9px;
             text-align: left;
-            font-size: 0.98rem;
             cursor: pointer;
-            transition: 0.2s;
+            font-size: 0.93rem;
+            transition: all 0.2s;
             display: flex;
-            align-items: center;
             gap: 10px;
+            align-items: flex-start;
         }
 
-        .option-btn:hover:not(:disabled) {
-            background: rgba(56, 189, 248, 0.1);
-            border-color: var(--accent-blue);
-            transform: translateX(4px);
+        .opt-btn:hover:not(:disabled) {
+            background: #283548;
+            border-color: var(--accent-cyan);
+            transform: translateX(3px);
         }
 
-        .option-btn.correct {
-            background: rgba(34, 197, 94, 0.18);
-            border-color: var(--accent-green);
-            color: #fff;
+        .opt-btn.correct {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: var(--accent-emerald);
+            color: #6ee7b7;
         }
 
-        .option-btn.wrong {
-            background: rgba(239, 68, 68, 0.18);
-            border-color: var(--accent-red);
-            color: #fff;
+        .opt-btn.wrong {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: var(--accent-rose);
+            color: #fda4af;
         }
 
-        /* Відгук та кнопки */
-        .feedback-msg {
-            padding: 14px 16px;
-            border-radius: 10px;
-            margin-bottom: 18px;
-            font-size: 0.95rem;
-            line-height: 1.5;
+        .feedback {
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            line-height: 1.45;
             display: none;
         }
 
-        .feedback-msg.show {
+        .feedback.ok {
             display: block;
-            animation: fadeIn 0.25s ease;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid var(--accent-emerald);
+            color: #a7f3d0;
         }
 
-        .feedback-msg.ok {
-            background: rgba(34, 197, 94, 0.15);
-            border: 1px solid var(--accent-green);
-            color: #86efac;
-        }
-
-        .feedback-msg.err {
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid var(--accent-red);
-            color: #fca5a5;
+        .feedback.err {
+            display: block;
+            background: rgba(244, 63, 94, 0.12);
+            border: 1px solid var(--accent-rose);
+            color: #fecdd3;
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #0284c7, #38bdf8);
-            color: #0f172a;
-            font-weight: 700;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 10px;
-            font-size: 0.98rem;
-            cursor: pointer;
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
-        }
-
-        .btn-check {
-            background: var(--accent-green);
-            color: #052e16;
+            margin-top: 14px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+            color: #020617;
             font-weight: 700;
             border: none;
             padding: 11px 22px;
             border-radius: 8px;
             cursor: pointer;
             font-size: 0.95rem;
-            transition: 0.2s;
+            display: none;
         }
 
-        .btn-check:hover:not(:disabled) {
-            filter: brightness(1.1);
-        }
-
-        .btn-check:disabled {
-            opacity: 0.5;
-            cursor: default;
-        }
-
-        .actions-bar {
+        /* Інтерактивний конструктор діаграм та лінії тренду */
+        .chart-studio h3 {
+            color: var(--accent-cyan);
+            font-size: 1.05rem;
+            margin-bottom: 10px;
             display: flex;
-            justify-content: flex-end;
-            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
         }
 
-        /* Результати */
-        .result-wrap {
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        select, input[type="number"] {
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            border: 1px solid #334155;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .chart-canvas-wrap {
+            background: var(--panel-bg);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 10px;
+            position: relative;
+        }
+
+        canvas#chartCanvas {
+            width: 100%;
+            height: 270px;
+            display: block;
+        }
+
+        .trend-stats {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            background: rgba(15, 23, 42, 0.8);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            line-height: 1.45;
+        }
+
+        /* Окрема вкладка повної лабораторії */
+        #sandbox-section {
+            display: none;
+        }
+
+        /* Фінальний екран */
+        #result-section {
+            display: none;
             text-align: center;
+            max-width: 650px;
+            margin: 0 auto;
         }
 
         .score-badge {
-            width: 145px;
-            height: 145px;
+            width: 130px;
+            height: 130px;
             border-radius: 50%;
-            border: 5px solid var(--accent-blue);
+            border: 4px solid var(--accent-emerald);
             display: flex;
             flex-direction: column;
-            justify-content: center;
             align-items: center;
-            margin: 20px auto;
-            background: rgba(56, 189, 248, 0.08);
-            box-shadow: 0 0 28px rgba(56, 189, 248, 0.25);
+            justify-content: center;
+            margin: 18px auto;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.2), transparent);
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);
         }
 
-        .score-val {
-            font-size: 2.8rem;
+        .score-num {
+            font-size: 2.5rem;
             font-weight: 800;
-            line-height: 1;
-        }
-
-        .score-sub {
-            font-size: 0.85rem;
-            color: var(--accent-blue);
-            margin-top: 6px;
+            color: var(--accent-emerald);
         }
 
         .stats-row {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin: 22px 0;
+            gap: 10px;
+            margin: 18px 0;
         }
 
         .stat-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border-dark);
-            padding: 14px;
-            border-radius: 10px;
+            background: var(--panel-bg);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
         }
 
-        .stat-card strong {
-            display: block;
-            font-size: 1.4rem;
-            margin-bottom: 4px;
+        .sound-btn {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            z-index: 50;
         }
 
-        .stat-card span {
-            font-size: 0.82rem;
-            color: var(--text-muted);
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
+        canvas#fx-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 100;
         }
     </style>
 </head>
 <body>
 
-<div class="app-shell">
-    <div class="top-bar">
-        <div class="brand">📐 ЛАБОРАТОРІЯ МОДЕЛЮВАННЯ // GRAN1 & EXCEL</div>
-        <div class="hud-right">
-            <span id="hud-step" style="color: var(--text-muted);">Етап: 0 / 10</span>
-            <span id="hud-score" style="color: var(--accent-green); font-weight: 600;">Бали: 0</span>
-            <button class="btn-sound" id="sound-btn">🔊 Звук: УВІМК</button>
-        </div>
-    </div>
-    <div class="progress-line">
-        <div class="progress-fill" id="progress-fill"></div>
+<canvas id="fx-canvas"></canvas>
+<button class="sound-btn" id="soundToggle" onclick="toggleSound()">🔊 Звук: УВІМК</button>
+
+<div class="container">
+    <header>
+        <h1>📊 DataLab 10: Візуалізація рядів та трендів даних</h1>
+        <p>Інтерактивний квест-симулятор • 10 клас (Уроки 9–10) • Конструктор діаграм і ліній тренду 📈</p>
+    </header>
+
+    <div class="mode-tabs">
+        <button class="tab-btn active" id="tab-quest" onclick="switchMode('quest')">🎮 Квест-симулятор (12 місій)</button>
+        <button class="tab-btn" id="tab-sandbox" onclick="switchMode('sandbox')">📈 Лабораторія діаграм і трендів</button>
     </div>
 
-    <!-- СТАРТ -->
-    <div class="stage-content" id="screen-start">
-        <h1>📊 Квест-симулятор: Розв’язування рівнянь і систем рівнянь</h1>
-        <p>Ласкаво просимо до інтерактивного практикуму за матеріалами Уроку 15! Ти навчишся розв’язувати рівняння та системи рівнянь у математичному процесорі <strong>GRAN1</strong> і табличному процесорі <strong>Microsoft Excel</strong>.</p>
-        <div class="theory-panel">
-            <span class="theory-tag">🎯 Правила проходження практикуму</span>
-            <ul>
-                <li><strong>Теорія перед практикою:</strong> на кожному з 10 етапів ти спершу вивчаєш алгоритм роботи з програмою, а потім виконуєш практичне завдання.</li>
-                <li><strong>Два режими завдань:</strong> вибір правильного кроку в інтерфейсі та <strong>самостійне введення математичних виразів і формул</strong> із миттєвою побудовою графіка!</li>
-                <li><strong>Динамічний порядок:</strong> питання та варіанти відповідей перемішуються під час кожного запуску.</li>
-                <li><strong>Оцінювання:</strong> максимум — <strong>10 балів</strong> (по 1 балу за кожен правильно виконаний етап).</li>
-            </ul>
-        </div>
-        <div class="actions-bar">
-            <button class="btn-primary" id="btn-start">Розпочати практикум 🚀</button>
-        </div>
-    </div>
-
-    <!-- ЕТАП КВЕСТУ -->
-    <div class="stage-content hidden" id="screen-stage">
-        <!-- Фаза 1: Теорія -->
-        <div id="phase-theory">
-            <div class="theory-panel">
-                <span class="theory-tag">📘 Теоретичний модуль <span id="th-num">1</span></span>
-                <h2 id="th-title"></h2>
-                <div id="th-body"></div>
+    <!-- РЕЖИМ 1: КВЕСТ-СИМУЛЯТОР -->
+    <div id="quest-section">
+        <div class="progress-container">
+            <div class="progress-header">
+                <span id="q-progress-text">Місія 1 з 12</span>
+                <span id="q-score-text">Бали: 0 / 12</span>
             </div>
-            <div class="actions-bar">
-                <button class="btn-primary" id="btn-to-task">Перейти до симулятора програми ➔</button>
+            <div class="progress-track">
+                <div class="progress-fill" id="q-progress-bar"></div>
             </div>
         </div>
 
-        <!-- Фаза 2: Графічне вікно + Завдання -->
-        <div id="phase-task" class="hidden">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <span style="font-size:0.85rem; color:var(--accent-amber); font-weight:700;">ПРАКТИЧНЕ ЗАВДАННЯ <span id="task-num">1</span> / 10</span>
-                <button class="btn-sound" id="btn-show-theory" style="font-size:0.8rem;">📖 Підказка теорії</button>
+        <div class="simulator-layout">
+            <!-- Ліва колонка: Завдання та теорія -->
+            <div class="card" id="question-card">
+                <div class="badge" id="q-badge">Урок 9 • Діаграми</div>
+                <div class="theory-tip" id="q-theory"></div>
+                <div class="excel-box" id="q-table-wrap"></div>
+                <div class="q-title" id="q-text"></div>
+                <div class="options-grid" id="q-options"></div>
+                <div class="feedback" id="q-feedback"></div>
+                <button class="btn-primary" id="q-next-btn" onclick="nextStep()">Наступна місія ➔</button>
             </div>
 
-            <!-- Графічний контейнер для GRAN1 або Excel -->
-            <div id="visual-environment"></div>
-
-            <h2 id="task-question"></h2>
-
-            <!-- Контейнер для вибору відповіді -->
-            <div id="mcq-area" class="options-list hidden"></div>
-
-            <!-- Контейнер для введення формули -->
-            <div id="input-area" class="formula-input-group hidden">
-                <label class="formula-label" id="input-prompt" for="user-formula"></label>
-                <div class="formula-row">
-                    <input type="text" id="user-formula" class="formula-input" autocomplete="off" spellcheck="false" placeholder="Введіть вираз або формулу...">
-                    <button class="btn-check" id="btn-submit-formula">Виконати / Перевірити ▶</button>
+            <!-- Права колонка: Живий симулятор діаграми та лінії тренду для поточної задачі -->
+            <div class="card chart-studio">
+                <h3>
+                    <span>🖥️ Візуалізатор Excel-даних</span>
+                    <span style="font-size: 0.75rem; color: var(--accent-amber);">Інтерактивно</span>
+                </h3>
+                <div class="controls-row">
+                    <select id="simChartType" onchange="drawSimChart()">
+                        <option value="bar">Стовпчаста діаграма</option>
+                        <option value="stacked">З накопиченням</option>
+                        <option value="scatter">Точкова діаграма</option>
+                        <option value="pie">Секторна діаграма</option>
+                    </select>
+                    <select id="simTrendType" onchange="drawSimChart()">
+                        <option value="none">Без лінії тренду</option>
+                        <option value="linear">Тренд: Лінійна</option>
+                        <option value="poly2">Тренд: Поліноміальна (ст. 2)</option>
+                        <option value="poly3">Тренд: Поліноміальна (ст. 3)</option>
+                    </select>
+                    <label style="font-size: 0.8rem; display: flex; align-items: center; gap: 4px;">
+                        Прогноз вперед:
+                        <input type="number" id="simForecast" value="2" min="0" max="5" style="width: 48px;" onchange="drawSimChart()">
+                    </label>
                 </div>
-            </div>
-
-            <div class="feedback-msg" id="feedback-box"></div>
-
-            <div class="actions-bar">
-                <button class="btn-primary hidden" id="btn-next">Наступний етап ➔</button>
+                <div class="chart-canvas-wrap">
+                    <canvas id="chartCanvas" width="460" height="270"></canvas>
+                </div>
+                <div class="trend-stats" id="simStats">
+                    Оберіть тип діаграми або лінію тренду, щоб дослідити дані поточного етапу!
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- ФІНАЛЬНИЙ РЕЗУЛЬТАТ -->
-    <div class="stage-content hidden" id="screen-result">
-        <div class="result-wrap">
-            <h1>🎓 Практикум завершено!</h1>
-            <p style="color: var(--text-muted);">Результати роботи в середовищах GRAN1 та Excel</p>
+    <!-- РЕЖИМ 2: ВІЛЬНА ЛАБОРАТОРІЯ (ЗАГОТОВКИ УРОКІВ 9 ТА 10) -->
+    <div id="sandbox-section" class="card">
+        <h2 style="color: var(--accent-cyan); margin-bottom: 10px;">🧪 Інтерактивний конструктор діаграм та ліній тренду</h2>
+        <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 15px;">
+            Оберіть готовий набір даних із файлів <b>«Заготовки 10 клас Урок 9.xlsx»</b> та <b>«Урок 10.xlsx»</b> або змінюйте параметри побудови діаграм і прогнозування:
+        </p>
+        <div class="controls-row">
+            <select id="datasetSelect" onchange="loadSandboxDataset()">
+                <option value="weight">Урок 10: Маса Марічки за півроку (кг)</option>
+                <option value="birth">Урок 10: Народжуваність в Україні (1990–2017)</option>
+                <option value="temp">Урок 10: Температура в Києві 1 січня (2009–2016)</option>
+                <option value="profit">Урок 9: Прибуток фірм за кварталами (тис. грн)</option>
+            </select>
+            <select id="sbChartType" onchange="drawSandboxChart()">
+                <option value="scatter">Точкова з маркерами</option>
+                <option value="bar">Звичайна стовпчаста</option>
+                <option value="stacked">Стовпчаста з накопиченням</option>
+                <option value="norm_stacked">Нормована стовпчаста (100%)</option>
+                <option value="pie">Секторна (1-й ряд)</option>
+            </select>
+            <select id="sbTrendType" onchange="drawSandboxChart()">
+                <option value="linear">Лінія тренду: Лінійна</option>
+                <option value="poly2">Лінія тренду: Поліноміальна (степінь 2)</option>
+                <option value="poly3">Лінія тренду: Поліноміальна (степінь 3)</option>
+                <option value="none">Без лінії тренду</option>
+            </select>
+            <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
+                Прогноз (періодів уперед):
+                <input type="number" id="sbForecast" value="2" min="0" max="6" style="width: 55px;" onchange="drawSandboxChart()">
+            </label>
+        </div>
 
-            <div class="score-badge">
-                <div class="score-val" id="res-score">0</div>
-                <div class="score-sub">з 10 балів</div>
+        <div class="excel-box" id="sbTableWrap"></div>
+
+        <div class="chart-canvas-wrap">
+            <canvas id="sandboxCanvas" width="980" height="340" style="width: 100%; height: 340px;"></canvas>
+        </div>
+        <div class="trend-stats" id="sbStats"></div>
+    </div>
+
+    <!-- ФІНАЛЬНИЙ ЕКРАН З ОЦІНКОЮ -->
+    <div id="result-section" class="card">
+        <h2>🎓 Квест-симулятор завершено!</h2>
+        <p style="color: var(--text-secondary); margin-top: 6px;">Твій підсумковий результат за 12-бальною шкалою:</p>
+        <div class="score-badge" id="scoreCircle">
+            <span class="score-num" id="finalScore">12</span>
+            <span style="font-size: 0.8rem; color: var(--text-secondary);">з 12 балів</span>
+        </div>
+        <div id="finalVerdict" style="font-size: 1.15rem; font-weight: bold; margin-bottom: 12px;"></div>
+        <div class="stats-row">
+            <div class="stat-card">
+                <div style="font-size: 1.35rem; font-weight: bold; color: var(--accent-emerald);" id="resCorrect">0</div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">Правильних</div>
             </div>
-
-            <div class="stats-row">
-                <div class="stat-card">
-                    <strong id="res-ok" style="color: var(--accent-green);">0</strong>
-                    <span>Правильних відповідей</span>
-                </div>
-                <div class="stat-card">
-                    <strong id="res-err" style="color: var(--accent-red);">0</strong>
-                    <span>Помилок</span>
-                </div>
-                <div class="stat-card">
-                    <strong id="res-pct" style="color: var(--accent-blue);">0%</strong>
-                    <span>Успішність</span>
-                </div>
+            <div class="stat-card">
+                <div style="font-size: 1.35rem; font-weight: bold; color: var(--accent-rose);" id="resWrong">0</div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">Помилок</div>
             </div>
-
-            <div class="theory-panel" style="text-align: left;" id="res-comment"></div>
-
-            <div class="actions-bar" style="justify-content: center; margin-top: 20px;">
-                <button class="btn-primary" id="btn-restart">🔄 Пройти заново (перемішати завдання)</button>
+            <div class="stat-card">
+                <div style="font-size: 1.35rem; font-weight: bold; color: var(--accent-cyan);" id="resAcc">0%</div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">Точність</div>
             </div>
         </div>
+        <button class="btn-primary" style="display: inline-block;" onclick="restartQuest()">🔄 Пройти квест ще раз</button>
     </div>
 </div>
 
 <script>
-    // --- ЗВУКОВИЙ СИНТЕЗАТОР (Web Audio API) ---
-    class SoundEngine {
-        constructor() {
-            this.enabled = true;
-            this.ctx = null;
+    // Набори даних із файлів Excel (Урок 9 та Урок 10)
+    const datasets = {
+        profit: {
+            title: "Прибуток фірми (тис. грн)",
+            labels: ["І квартал", "ІІ квартал", "ІІІ квартал", "IV квартал"],
+            series: [
+                { name: "Фірма 1", values: [112.6, 160.3, 186.5, 124.3], color: "#3b82f6" },
+                { name: "Фірма 2", values: [224.6, 271.2, 192.4, 155.1], color: "#f97316" },
+                { name: "Фірма 3", values: [167.2, 124.4, 205.7, 188.2], color: "#a855f7" }
+            ]
+        },
+        weight: {
+            title: "Маса Марічки протягом півроку (кг)",
+            labels: ["Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень"],
+            series: [
+                { name: "Маса (кг)", values: [60.7, 60.6, 60.4, 60.1, 60.0, 59.7], color: "#06b6d4" }
+            ]
+        },
+        birth: {
+            title: "Народжуваність в Україні (тис. дітей)",
+            labels: ["1990", "1995", "2000", "2005", "2010", "2015", "2017"],
+            series: [
+                { name: "Народжуваність", values: [657.2, 492.9, 385.1, 428.3, 514.2, 472.8, 468.1], color: "#10b981" }
+            ]
+        },
+        temp: {
+            title: "Температура в Києві 1 січня (°C)",
+            labels: ["2009", "2010", "2011", "2012", "2013", "2014", "2015", "2016"],
+            series: [
+                { name: "Температура (°C)", values: [-8, -7, -4, 0, -2, -2, -7, -10], color: "#f59e0b" }
+            ]
         }
-        init() {
-            if (!this.ctx) {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                this.ctx = new AudioCtx();
-            }
-            if (this.ctx.state === 'suspended') this.ctx.resume();
-        }
-        beep(freq, type, dur, delay = 0, vol = 0.14) {
-            if (!this.enabled) return;
-            this.init();
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
-            gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + dur);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(this.ctx.currentTime + delay);
-            osc.stop(this.ctx.currentTime + delay + dur);
-        }
-        click() { this.beep(640, 'sine', 0.07, 0, 0.1); }
-        success() {
-            this.beep(523.25, 'sine', 0.14, 0, 0.15);
-            this.beep(659.25, 'sine', 0.14, 0.1, 0.15);
-            this.beep(783.99, 'triangle', 0.26, 0.2, 0.16);
-        }
-        error() {
-            this.beep(200, 'sawtooth', 0.2, 0, 0.13);
-            this.beep(155, 'sawtooth', 0.28, 0.15, 0.13);
-        }
-        finish() {
-            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.beep(f, 'triangle', 0.24, i * 0.11, 0.15));
-        }
-    }
-    const sfx = new SoundEngine();
+    };
 
-    // --- ГЕНЕРАТОР ВІКНА GRAN1 ---
-    function buildGranHTML(config) {
-        const objListHTML = (config.objects || []).map(o => `
-            <div class="gran-obj-item">
-                <input type="checkbox" checked disabled>
-                <span style="display:inline-block;width:10px;height:10px;background:${o.color};border:1px solid #000;"></span>
-                <span>${o.label}</span>
-            </div>
-        `).join('');
-
-        return `
-        <div class="gran-mockup">
-            <div class="gran-main-title">
-                <span class="gran-icon-g">G</span> Gran1 — Математичний процесор
-            </div>
-            <div class="gran-menubar">
-                <span>Файл</span><span>Об'єкт</span><span>Виправлення</span><span>Графік</span><span>Операції</span><span>?</span>
-            </div>
-            <div class="gran-workspace">
-                <div class="gran-toolbar">
-                    <div class="gran-tool-btn ${config.highlightTool === 'plot' ? 'highlight' : ''}" title="Побудувати графік">📈</div>
-                    <div class="gran-tool-btn ${config.highlightTool === 'clear' ? 'highlight' : ''}" title="Очистити">➕</div>
-                    <div class="gran-tool-btn" title="Декартові координати">┼</div>
-                    <div class="gran-tool-btn ${config.highlightTool === 'create' ? 'highlight' : ''}" title="Створити об'єкт">f+</div>
-                    <div class="gran-tool-btn" title="Масштаб">M±</div>
-                </div>
-                <div class="gran-subwin">
-                    <div class="gran-sub-title"><span>G Графік</span><span>— □ ×</span></div>
-                    <div class="gran-canvas-wrap">
-                        <div class="gran-coords-bar">
-                            <span id="gran-cursor-pos">X=0.000 Y=0.000</span>
-                            <span>MinX=${config.minX ?? -5} MaxX=${config.maxX ?? 5}</span>
-                        </div>
-                        <canvas id="gran-canvas" class="gran-canvas" width="420" height="220"></canvas>
-                        <div class="gran-coords-bar">
-                            <span>MinY=${config.minY ?? -5} MaxY=${config.maxY ?? 5}</span>
-                            <span>Масштаб: Авто</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="gran-right-col">
-                    <div class="gran-subwin" style="flex:1;">
-                        <div class="gran-sub-title"><span>G Список об'єктів</span><span>— □ ×</span></div>
-                        <div class="gran-obj-panel">
-                            <div class="gran-select-box" id="gran-type-box">${config.objType || 'Явна: Y=Y(X)'} ▼</div>
-                            <div class="gran-obj-list" id="gran-obj-list">${objListHTML || '<span style="color:#888;">(список порожній)</span>'}</div>
-                        </div>
-                    </div>
-                    <div class="gran-subwin">
-                        <div class="gran-sub-title"><span>G Відповіді</span><span>— □ ×</span></div>
-                        <div class="gran-ans-box" id="gran-ans-box">${config.answersText || 'Очікування виконання операції...'}</div>
-                    </div>
-                </div>
-            </div>
-        </div>`;
-    }
-
-    // Малювання координатної площини та функцій у GRAN1
-    function drawGranCanvas(config, extraCurve = null) {
-        const canvas = document.getElementById('gran-canvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        const w = canvas.width;
-        const h = canvas.height;
-        const minX = config.minX ?? -5, maxX = config.maxX ?? 5;
-        const minY = config.minY ?? -5, maxY = config.maxY ?? 5;
-
-        const toPxX = x => ((x - minX) / (maxX - minX)) * w;
-        const toPxY = y => h - ((y - minY) / (maxY - minY)) * h;
-
-        ctx.clearRect(0, 0, w, h);
-
-        // Сітка точок як у GRAN1
-        ctx.fillStyle = '#9ca3af';
-        for (let gx = Math.ceil(minX); gx <= Math.floor(maxX); gx++) {
-            for (let gy = Math.ceil(minY); gy <= Math.floor(maxY); gy++) {
-                ctx.fillRect(toPxX(gx), toPxY(gy), 1.5, 1.5);
-            }
-        }
-
-        // Осі координат
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        const y0 = toPxY(0);
-        const x0 = toPxX(0);
-        ctx.moveTo(0, y0); ctx.lineTo(w, y0);
-        ctx.moveTo(x0, 0); ctx.lineTo(x0, h);
-        ctx.stroke();
-
-        ctx.fillStyle = '#000';
-        ctx.font = '11px Arial';
-        ctx.fillText('X', w - 12, y0 - 4);
-        ctx.fillText('Y', x0 + 5, 12);
-        ctx.fillText('1', toPxX(1) - 3, y0 + 12);
-        ctx.fillText('1', x0 + 5, toPxY(1) + 4);
-
-        // Побудова кривих
-        const allCurves = [...(config.curves || [])];
-        if (extraCurve) allCurves.push(extraCurve);
-
-        allCurves.forEach(c => {
-            ctx.strokeStyle = c.color || '#ef4444';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            let started = false;
-            for (let px = 0; px <= w; px += 2) {
-                const x = minX + (px / w) * (maxX - minX);
-                const y = c.fn(x);
-                if (typeof y === 'number' && !isNaN(y) && isFinite(y)) {
-                    const py = toPxY(y);
-                    if (py >= -50 && py <= h + 50) {
-                        if (!started) { ctx.moveTo(px, py); started = true; }
-                        else ctx.lineTo(px, py);
-                    } else {
-                        started = false;
-                    }
-                }
-            }
-            ctx.stroke();
-        });
-
-        // Точки перетину (підсвітка коренів)
-        (config.points || []).forEach(pt => {
-            const px = toPxX(pt.x);
-            const py = toPxY(pt.y);
-            ctx.strokeStyle = '#6b7280';
-            ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            ctx.moveTo(px, py); ctx.lineTo(px, y0);
-            ctx.moveTo(px, py); ctx.lineTo(x0, py);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            ctx.fillStyle = '#2563eb';
-            ctx.beginPath();
-            ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#1e3a8a';
-            ctx.font = 'bold 11px Consolas';
-            ctx.fillText(`(${pt.x}; ${pt.y})`, px + 6, py - 6);
-        });
-
-        // Інтерактивне відстеження курсора як у GRAN1
-        canvas.onmousemove = (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const mx = ((e.clientX - rect.left) / rect.width) * w;
-            const my = ((e.clientY - rect.top) / rect.height) * h;
-            const realX = (minX + (mx / w) * (maxX - minX)).toFixed(2);
-            const realY = (maxY - (my / h) * (maxY - minY)).toFixed(2);
-            const lbl = document.getElementById('gran-cursor-pos');
-            if (lbl) lbl.textContent = `X=${realX} Y=${realY}`;
-        };
-    }
-
-    // --- ГЕНЕРАТОР ВІКНА EXCEL ---
-    function buildExcelHTML(config) {
-        const rowsHTML = config.rows.map((r, idx) => `
-            <tr>
-                <td class="row-num">${idx + 1}</td>
-                <td class="${config.activeCell === 'A' + (idx + 1) ? 'active-cell' : ''}" id="cell-A${idx + 1}">${r[0]}</td>
-                <td class="${config.activeCell === 'B' + (idx + 1) ? 'active-cell' : ''}" id="cell-B${idx + 1}">${r[1]}</td>
-                <td class="${config.activeCell === 'C' + (idx + 1) ? 'active-cell' : ''}" id="cell-C${idx + 1}">${r[2]}</td>
-                <td class="${config.activeCell === 'D' + (idx + 1) ? 'active-cell' : ''}" id="cell-D${idx + 1}">${r[3] ?? ''}</td>
-            </tr>
-        `).join('');
-
-        return `
-        <div class="excel-mockup">
-            <div class="excel-titlebar">
-                <span>📗 Системи_рівнянь.xlsx — Microsoft Excel</span>
-                <span>Автоматизація обчислень</span>
-            </div>
-            <div class="excel-formulabar">
-                <div class="excel-cell-ref">${config.activeCell || 'B2'}</div>
-                <span class="excel-fx">fx</span>
-                <div class="excel-formula-display" id="excel-fx-bar">${config.formulaPreview || ''}</div>
-            </div>
-            <table class="excel-table">
-                <thead>
-                    <tr>
-                        <th></th><th>A</th><th>B</th><th>C</th><th>D</th>
-                    </tr>
-                </thead>
-                <tbody>${rowsHTML}</tbody>
-            </table>
-        </div>`;
-    }
-
-    // --- 10 ЕТАПІВ ПРАКТИКУМУ (ЗА ПРЕЗЕНТАЦІЄЮ УРОКУ 15) ---
-    const stagesDB = [
+    // 12 запитань за презентаціями Урок 9 та Урок 10
+    const questionsBank = [
         {
-            mode: 'mcq',
-            env: 'gran',
-            granConfig: {
-                minX: -5, maxX: 5, minY: -5, maxY: 5,
-                objType: 'Явна: Y=Y(X)',
-                answersText: 'Система готова до роботи.\nНаведіть курсор на вікно Графік.'
-            },
-            theoryTitle: 'Інтерфейс математичного процесора GRAN1',
-            theoryHTML: `<p><strong>GRAN1</strong> (від англ. <em>GRaphic ANalysis</em> — графічний аналіз) — вільно розповсюджуваний математичний процесор, створений у НПУ ім. М. П. Драгоманова під керівництвом академіка М. І. Жалдака.</p>
-                         <p>Після запуску програми відкривається головне вікно та <strong>три підлеглі вікна</strong>:</p>
-                         <ul>
-                            <li><strong>«Графік»</strong> — координатна площина для побудови графіків (за замовчуванням межі осей від $-5$ до $5$);</li>
-                            <li><strong>«Список об’єктів»</strong> — вибір типу залежності та список введених функцій і рівнянь;</li>
-                            <li><strong>«Відповіді»</strong> — виведення числових результатів виконаних операцій.</li>
-                         </ul>`,
-            question: 'У якому підлеглому вікні програми GRAN1 обирають тип залежності (явна, неявна, таблична) та переглядають перелік введених рівнянь?',
+            badge: "Урок 9 • Сутність діаграм",
+            theory: "📖 <b>Теорія:</b> Діаграма — графічне зображення, що наочно відображає співвідношення між числовими даними за допомогою лінійних відрізків або геометричних фігур.",
+            datasetKey: "profit",
+            defaultChart: "bar",
+            defaultTrend: "none",
+            question: "Який вид діаграми найдоцільніше побудувати для порівняння прибутків трьох фірм у кожному з чотирьох кварталів?",
             options: [
-                { text: 'У вікні «Список об’єктів»', correct: true },
-                { text: 'У вікні «Відповіді»', correct: false },
-                { text: 'У вікні «Графік»', correct: false },
-                { text: 'У меню «Допомога» (F1)', correct: false }
+                { text: "Звичайну стовпчасту діаграму", correct: true },
+                { text: "Секторну діаграму (вона підтримує до 10 рядів одночасно)", correct: false },
+                { text: "Лінію тренду без відображення рядів даних", correct: false },
+                { text: "Точкову діаграму без підписів категорій", correct: false }
             ],
-            explanation: 'Саме у вікні «Список об’єктів» обирається тип об’єкта та зберігаються всі введені залежності.'
+            explanation: "Стовпчаста діаграма дозволяє зручно візуально порівняти значення кількох рядів даних (Фірма 1, 2, 3) за категоріями (кварталами)."
         },
         {
-            mode: 'mcq',
-            env: 'gran',
-            granConfig: {
-                minX: -5, maxX: 5, minY: -5, maxY: 5,
-                objType: 'Неявна: 0=G(X,Y)',
-                objects: [
-                    { color: '#ef4444', label: '0=x+3*y-9' },
-                    { color: '#22c55e', label: '0=X^2-Y^2-4' }
-                ],
-                answersText: 'Відмічено об’єктів: 2\nТип: Неявна: 0=G(X,Y)'
-            },
-            theoryTitle: 'Тип залежності для систем рівнянь у GRAN1',
-            theoryHTML: `<p>У вікні <strong>«Список об’єктів»</strong> є спадний список типів залежностей:</p>
-                         <ul>
-                            <li><code>Явна: Y=Y(X)</code> — використовується для побудови графіка функції $y = f(x)$ та знаходження коренів рівняння $f(x) = 0$;</li>
-                            <li><code>Неявна: 0=G(X,Y)</code> — використовується для розв’язування <strong>систем рівнянь</strong> із двома змінними $x$ та $y$, де кожне рівняння записують у вигляді $0 = G(x, y)$.</li>
-                         </ul>`,
-            question: 'Який тип об’єкта необхідно вибрати у вікні «Список об’єктів» програми GRAN1, щоб побудувати графіки рівнянь системи вигляду $x + 3y = 9$ та $x^2 - y^2 = 4$?',
+            badge: "Урок 9 • Діаграми з накопиченням",
+            theory: "📖 <b>Теорія:</b> Стовпчаста діаграма з накопиченням відображає частини цілого в усьому цілому (наприклад, внесок кожного кварталу в річний прибуток фірми).",
+            datasetKey: "profit",
+            defaultChart: "stacked",
+            defaultTrend: "none",
+            question: "Поглянь на стовпчасту діаграму з накопиченням праворуч. Що показує загальна висота кожного складеного стовпця?",
             options: [
-                { text: 'Неявна: 0=G(X,Y)', correct: true },
-                { text: 'Явна: Y=Y(X)', correct: false },
-                { text: 'Таблична: Xi, Y(Xi)', correct: false },
-                { text: 'Статистична вибірка', correct: false }
+                { text: "Сумарний річний прибуток кожної фірми за всі 4 квартали", correct: true },
+                { text: "Середнє арифметичне прибутку за один місяць", correct: false },
+                { text: "Лише прибуток за IV квартал", correct: false },
+                { text: "Відсоткову частку кожного кварталу відносно 100%", correct: false }
             ],
-            explanation: 'Рівняння з двома змінними x та y подають у вигляді 0=G(X,Y) (неявна залежність).'
+            explanation: "У стовпчастій діаграмі з накопиченням доданки (прибутки за кожний із 4 кварталів) складаються один на одного, утворюючи загальну суму за рік."
         },
         {
-            mode: 'input',
-            env: 'gran',
-            granConfig: {
-                minX: -5, maxX: 5, minY: -5, maxY: 5,
-                objType: 'Неявна: 0=G(X,Y)',
-                objects: [{ color: '#2563eb', label: '0=x-y-1' }],
-                curves: [{ color: '#2563eb', fn: x => x - 1 }],
-                answersText: 'Введіть друге рівняння у вигляді 0=G(X,Y)'
-            },
-            theoryTitle: 'Запис рівняння системи у форматі GRAN1',
-            theoryHTML: `<p>Щоб ввести рівняння системи у вікно <em>«Введення виразу залежності»</em> програми GRAN1 (тип <code>Неявна: 0=G(X,Y)</code>), усі доданки потрібно перенести в одну частину, щоб утворився вираз, рівний нулю.</p>
-                         <p><strong>Правила синтаксису GRAN1:</strong></p>
-                         <ul>
-                            <li>оператор множення <code>*</code> обов’язковий (наприклад, <code>2*x</code>, а не <code>2x</code>);</li>
-                            <li>піднесення до степеня позначається символом <code>^</code> (наприклад, <code>x^2</code>).</li>
-                         </ul>
-                         <p><em>Приклад:</em> рівняння $x + 3y = 9$ записується у поле <code>0=</code> як <code>x+3*y-9</code>.</p>`,
-            question: 'Перше рівняння системи $x - y = 1$ вже побудовано синьою лінією. Перетвори друге рівняння системи $2x + y = 5$ для поля «0 = ...» у GRAN1 та введи праву частину виразу:',
-            inputPrompt: 'Введіть вираз після знака «0 =» (наприклад: x+3*y-9):',
-            validateInput: (val) => {
-                const clean = val.replace(/\s+/g, '').toLowerCase().replace(/^0=/, '');
-                const valid = ['2*x+y-5', 'y+2*x-5', '5-2*x-y', '5-y-2*x', '-2*x-y+5', '-y-2*x+5'];
-                return valid.includes(clean);
-            },
-            onSuccessVisual: () => {
-                const list = document.getElementById('gran-obj-list');
-                if (list) {
-                    list.innerHTML += `<div class="gran-obj-item"><input type="checkbox" checked disabled><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border:1px solid #000;"></span><span>0=2*x+y-5</span></div>`;
-                }
-                const ans = document.getElementById('gran-ans-box');
-                if (ans) ans.textContent = 'Графіки побудовано!\nТочка перетину: X = 2, Y = 1';
-                drawGranCanvas({
-                    minX: -5, maxX: 5, minY: -5, maxY: 5,
-                    curves: [
-                        { color: '#2563eb', fn: x => x - 1 },
-                        { color: '#ef4444', fn: x => 5 - 2 * x }
-                    ],
-                    points: [{ x: 2, y: 1 }]
-                });
-            },
-            correctSample: '2*x+y-5',
-            explanation: 'Переносимо 5 у ліву частину та ставимо знак множення: 2*x+y-5. Графіки перетнулися в точці (2; 1).'
-        },
-        {
-            mode: 'mcq',
-            env: 'gran',
-            granConfig: {
-                minX: -4, maxX: 6, minY: -4, maxY: 6,
-                objType: 'Неявна: 0=G(X,Y)',
-                objects: [
-                    { color: '#ef4444', label: '0=x+y-5' },
-                    { color: '#16a34a', label: '0=x^2-y-1' }
-                ],
-                curves: [
-                    { color: '#ef4444', fn: x => 5 - x },
-                    { color: '#16a34a', fn: x => x * x - 1 }
-                ],
-                points: [{ x: 2, y: 3 }, { x: -3, y: 8 }],
-                answersText: 'Побудовано 2 об’єкти.\nАналіз перетинів на [-4; 6]'
-            },
-            theoryTitle: 'Визначення розв’язків системи рівнянь за графіками',
-            theoryHTML: `<p>Щоб знайти наближені значення розв’язків системи двох рівнянь у GRAN1, потрібно:</p>
-                         <ol style="margin-left:20px;line-height:1.6;">
-                            <li>Побудувати графіки обох рівнянь на одній координатній площині;</li>
-                            <li>Установити послідовно вказівник миші в <strong>усі точки перетину цих графіків</strong>;</li>
-                            <li>Зчитати координати $(x; y)$ цих точок у лівому верхньому куті вікна «Графік».</li>
-                         </ol>
-                         <p><strong>Важливо:</strong> якщо графіки перетинаються за межами поточного вікна, необхідно змінити проміжки побудови по осях $Ox$ та $Oy$!</p>`,
-            question: 'Уважно розглянь побудовані графіки системи $x + y = 5$ та $y = x^2 - 1$ у вікні GRAN1. Яка пара чисел є розв’язком цієї системи на видимій ділянці координатної площини?',
+            badge: "Урок 9 • Нормована діаграма",
+            theory: "📖 <b>Теорія:</b> У нормованій стовпчастій діаграмі з накопиченням усе ціле приймається за 100%, а кожна частина відображається у відсотках.",
+            datasetKey: "profit",
+            defaultChart: "stacked",
+            defaultTrend: "none",
+            question: "Чим відрізняється нормована стовпчаста діаграма з накопиченням від звичайної діаграми з накопиченням?",
             options: [
-                { text: 'x = 2; y = 3', correct: true },
-                { text: 'x = 0; y = 5', correct: false },
-                { text: 'x = 1; y = 0', correct: false },
-                { text: 'x = 5; y = 2', correct: false }
+                { text: "Усі стовпці мають однакову висоту (100%) і показують відсотковий внесок кожної частини", correct: true },
+                { text: "Вона будується виключно для одного ряду даних", correct: false },
+                { text: "На ній відображаються лише від'ємні значення", correct: false },
+                { text: "Вона автоматично будує поліноміальну лінію тренду", correct: false }
             ],
-            explanation: 'Пряма та парабола перетинаються у точці з координатами (2; 3), що задовольняє обидва рівняння: 2 + 3 = 5 та 2² - 1 = 3.'
+            explanation: "У нормованій діаграмі кожен стовпець дорівнює 100%, що дозволяє порівнювати відсоткові частки складових навіть при різних загальних сумах."
         },
         {
-            mode: 'mcq',
-            env: 'gran',
-            granConfig: {
-                minX: -5, maxX: 5, minY: -5, maxY: 5,
-                highlightTool: 'create',
-                objType: 'Явна: Y=Y(X)',
-                answersText: 'Очікування створення об’єкта...'
-            },
-            theoryTitle: 'Панель інструментів вікна GRAN1',
-            theoryHTML: `<p>Зліва у головному вікні програми GRAN1 розташована <strong>Панель інструментів</strong> для швидкого виконання команд:</p>
-                         <ul>
-                            <li><code>f+</code> — <strong>Створити об’єкт</strong> (відкриває діалогове вікно введення формули);</li>
-                            <li><code>📈</code> (перша кнопка зверху) — <strong>Побудувати графік</strong>;</li>
-                            <li><code>+</code> — <strong>Очистити</strong> вікно «Графік»;</li>
-                            <li><code>M-</code> / <code>M+</code> — зменшити або збільшити масштаб;</li>
-                            <li><code>-5 5</code> — повернути початковий масштаб.</li>
-                         </ul>`,
-            question: 'Яку кнопку на Панелі інструментів GRAN1 (підсвічена рамкою зліва) потрібно натиснути, щоб додати нове рівняння чи функцію до «Списку об’єктів»?',
+            badge: "Урок 9 • Секторна та кільцева діаграми",
+            theory: "📖 <b>Теорія:</b> Секторна діаграма будується лише для ОДНОГО ряду даних, а для відображення часток у кількох рядах використовують кільцеву діаграму.",
+            datasetKey: "profit",
+            defaultChart: "pie",
+            defaultTrend: "none",
+            question: "Потрібно відобразити частку кожного кварталу в прибутку одразу для трьох фірм (Фірма 1, Фірма 2, Фірма 3) у вигляді концентричних кіл. Яку діаграму слід обрати в Excel?",
             options: [
-                { text: 'Кнопку «f+» (Створити об’єкт)', correct: true },
-                { text: 'Кнопку «+» (Очистити вікно Графік)', correct: false },
-                { text: 'Кнопку «Ma» (Автоматичний масштаб)', correct: false },
-                { text: 'Кнопку «Зберегти файл» (дискета)', correct: false }
+                { text: "Кільцеву діаграму (внутрішнє кільце — Фірма 1, зовнішнє — Фірма 3)", correct: true },
+                { text: "Плоску секторну діаграму (вона автоматично створить 3 кола)", correct: false },
+                { text: "Точкову діаграму з гладкими лініями", correct: false },
+                { text: "Гістограму з групуванням", correct: false }
             ],
-            explanation: 'Кнопка f+ відповідає команді меню Об’єкт → Створити та відкриває вікно введення виразу залежності.'
+            explanation: "Секторна діаграма відображає лише 1 ряд даних, тоді як кільцева дозволяє порівнювати частки для кількох рядів даних одночасно."
         },
         {
-            mode: 'input',
-            env: 'gran',
-            granConfig: {
-                minX: -2, maxX: 10, minY: -120, maxY: 30,
-                objType: 'Явна: Y=Y(X)',
-                answersText: 'Приклад зі слайду 21:\nРівняння x³ - 9x² + 6 = 0'
-            },
-            theoryTitle: 'Розв’язування рівнянь з однією змінною у GRAN1',
-            theoryHTML: `<p>Для знаходження наближених коренів рівняння вигляду $f(x) = 0$ (наприклад, кубічного рівняння $x^3 - 9x^2 + 6 = 0$ зі слайду презентації):</p>
-                         <ol style="margin-left:20px;line-height:1.6;">
-                            <li>Обираємо тип залежності <code>Явна: Y=Y(X)</code>;</li>
-                            <li>Записуємо функцію у вигляді <code>Y(X) = X^3 - 9*X^2 + 6</code>;</li>
-                            <li>Будуємо графік і знаходимо <strong>точки перетину графіка з віссю Ox</strong> (де $y = 0$).</li>
-                         </ol>`,
-            question: 'Відтвори запис правої частини функції Y(X) для розв’язування рівняння $x^3 - 9x^2 + 6 = 0$ у синтаксисі GRAN1 (використовуй * для множення та ^ для степеня):',
-            inputPrompt: 'Введіть вираз для Y(X) = ... :',
-            validateInput: (val) => {
-                const clean = val.replace(/\s+/g, '').toLowerCase().replace(/^y\(x\)=|^y=/, '');
-                return clean === 'x^3-9*x^2+6' || clean === 'x^3+6-9*x^2';
-            },
-            onSuccessVisual: () => {
-                const list = document.getElementById('gran-obj-list');
-                if (list) {
-                    list.innerHTML = `<div class="gran-obj-item"><input type="checkbox" checked disabled><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border:1px solid #000;"></span><span>Y(X)=X^3-9*X^2+6</span></div>`;
-                }
-                const ans = document.getElementById('gran-ans-box');
-                if (ans) ans.textContent = 'Корені (перетин з Ox):\nx₁ ≈ -0.78; x₂ ≈ 0.86; x₃ ≈ 8.93';
-                drawGranCanvas({
-                    minX: -2, maxX: 10, minY: -120, maxY: 30,
-                    curves: [{ color: '#ef4444', fn: x => Math.pow(x, 3) - 9 * Math.pow(x, 2) + 6 }],
-                    points: [{ x: -0.78, y: 0 }, { x: 0.86, y: 0 }, { x: 8.93, y: 0 }]
-                });
-            },
-            correctSample: 'X^3-9*X^2+6',
-            explanation: 'У GRAN1 вираз записується як X^3-9*X^2+6. Зверни увагу: третій корінь x ≈ 8.93 видно лише при розширенні проміжку MaxX до 10!'
-        },
-        {
-            mode: 'input',
-            env: 'excel',
-            excelConfig: {
-                activeCell: 'B2',
-                formulaPreview: 'Введіть формулу для y1 = 2x - 1',
-                rows: [
-                    ['<b>x</b>', '<b>y₁ = 2x - 1</b>', '<b>y₂ = 5 - x</b>', '<b>Різниця |y₁ - y₂|</b>'],
-                    ['0', '?', '5', '6'],
-                    ['1', '1', '4', '3'],
-                    ['2', '3', '3', '0']
-                ]
-            },
-            theoryTitle: 'Табулювання функцій у Microsoft Excel для систем рівнянь',
-            theoryHTML: `<p>У табличному процесорі <strong>Excel</strong> систему рівнянь вигляду $\\begin{cases} y = f_1(x) \\\\ y = f_2(x) \\end{cases}$ можна розв’язати таблично або графічно (побудувавши точкову діаграму).</p>
-                         <p><strong>Правила запису формул в Excel:</strong></p>
-                         <ul>
-                            <li>будь-яка формула починається зі знака <code>=</code>;</li>
-                            <li>замість змінної $x$ вказується адреса комірки зі значенням $x$ (наприклад, <code>A2</code>);</li>
-                            <li>знак множення <code>*</code> обов’язковий: <code>=2*A2-1</code>.</li>
-                         </ul>`,
-            question: 'У стовпці A записані значення аргументу x (у комірці A2 міститься 0). Введи формулу Excel для комірки B2, щоб обчислити значення першого рівняння системи $y_1 = 2x - 1$:',
-            inputPrompt: 'Введіть формулу для комірки B2 (починаючи зі знака =):',
-            validateInput: (val) => {
-                const clean = val.replace(/\s+/g, '').toUpperCase();
-                return clean === '=2*A2-1' || clean === '=A2*2-1' || clean === '=-1+2*A2';
-            },
-            onSuccessVisual: () => {
-                const c = document.getElementById('cell-B2');
-                const bar = document.getElementById('excel-fx-bar');
-                if (c) c.textContent = '-1';
-                if (bar) bar.textContent = '=2*A2-1';
-            },
-            correctSample: '=2*A2-1',
-            explanation: 'Формула =2*A2-1 обчислює значення -1. У рядку 4 (при x = 2) значення y₁ та y₂ збігаються (дорівнюють 3), отже розв’язок системи: (2; 3).'
-        },
-        {
-            mode: 'input',
-            env: 'excel',
-            excelConfig: {
-                activeCell: 'D3',
-                formulaPreview: 'Перевірка збігу значень функцій',
-                rows: [
-                    ['<b>x</b>', '<b>y₁ = x²</b>', '<b>y₂ = x + 2</b>', '<b>|y₁ - y₂|</b>'],
-                    ['1', '1', '3', '2'],
-                    ['2', '4', '4', '?'],
-                    ['3', '9', '5', '4']
-                ]
-            },
-            theoryTitle: 'Метод наближеного пошуку кореня в Excel (мінімум модуля різниці)',
-            theoryHTML: `<p>Якщо розв’язок системи рівнянь не є цілим числом, в Excel зручно обчислити модуль різниці між лівою та правою частинами: $|y_1 - y_2|$.</p>
-                         <p>Для обчислення модуля числа в Excel використовується вбудована функція <strong><code>ABS(...)</code></strong>.</p>
-                         <p><em>Приклад:</em> для рядка 2 формула має вигляд <code>=ABS(B2-C2)</code>. Там, де значення модуля різниці дорівнює <code>0</code> (або найближче до нуля), знаходиться розв’язок системи!</p>`,
-            question: 'Запиши формулу Excel для комірки D3, яка обчислює модуль різниці між значеннями у комірках B3 та C3 за допомогою функції ABS:',
-            inputPrompt: 'Введіть формулу Excel для комірки D3:',
-            validateInput: (val) => {
-                const clean = val.replace(/\s+/g, '').toUpperCase();
-                return clean === '=ABS(B3-C3)' || clean === '=ABS(C3-B3)';
-            },
-            onSuccessVisual: () => {
-                const c = document.getElementById('cell-D3');
-                const bar = document.getElementById('excel-fx-bar');
-                if (c) c.textContent = '0';
-                if (bar) bar.textContent = '=ABS(B3-C3)';
-            },
-            correctSample: '=ABS(B3-C3)',
-            explanation: 'Функція =ABS(B3-C3) повертає 0 при x = 2, що підтверджує корінь системи (2; 4).'
-        },
-        {
-            mode: 'mcq',
-            env: 'excel',
-            excelConfig: {
-                activeCell: 'B5',
-                formulaPreview: 'Службове слово Excel для пошуку розв’язку',
-                rows: [
-                    ['<b>Змінна x</b>', '<b>2</b>', '<b>Формула</b>', '<b>=A2^3-9*A2^2+6</b>'],
-                    ['<b>Цільове значення</b>', '<b>0</b>', '<b>Інструмент</b>', '<b>Дані → Аналіз «Якщо»</b>']
-                ]
-            },
-            theoryTitle: 'Інструмент «Підбір параметра» (Goal Seek) в Excel',
-            theoryHTML: `<p>Окрім побудови графіків та таблиць, в Excel є вбудований чисельний інструмент <strong>«Підбір параметра»</strong> (<em>Дані → Аналіз «Якщо» → Підбір параметра</em>).</p>
-                         <p>Він автоматично підбирає таке значення в комірці зі змінною $x$, при якому формула рівняння набуває потрібного цільового значення (наприклад, <code>0</code>).</p>`,
-            question: 'Який вбудований інструмент Microsoft Excel дозволяє автоматично знайти значення змінної x, при якому формула рівняння набуває заданого значення (наприклад, 0)?',
+            badge: "Урок 9 • Редагування діаграм",
+            theory: "📖 <b>Теорія:</b> На вкладці Конструктор (Знаряддя для діаграм) є кнопка «Перехід рядок/стовпець», яка міняє місцями осі категорій та легенду.",
+            datasetKey: "profit",
+            defaultChart: "bar",
+            defaultTrend: "none",
+            question: "Яка команда вкладки «Конструктор» дозволяє швидко поміняти місцями відображення рядків і стовпців таблиці на діаграмі?",
             options: [
-                { text: 'Підбір параметра (Дані → Аналіз «Якщо»)', correct: true },
-                { text: 'Умовне форматування (Головна → Стилі)', correct: false },
-                { text: 'Перевірка орфографії (Рецензування)', correct: false },
-                { text: 'Закріплення областей (Вигляд)', correct: false }
+                { text: "Перехід рядок/стовпець", correct: true },
+                { text: "Швидкий макет", correct: false },
+                { text: "Перемістити діаграму", correct: false },
+                { text: "Змінити кольори", correct: false }
             ],
-            explanation: 'Інструмент «Підбір параметра» реалізує чисельний метод наближеного розв’язування рівнянь без ручного перебору.'
+            explanation: "Кнопка «Перехід рядок/стовпець» змінює групування даних: замість порівняння фірм по кварталах можна порівнювати квартали по кожній фірмі."
         },
         {
-            mode: 'mcq',
-            env: 'gran',
-            granConfig: {
-                minX: -5, maxX: 5, minY: -5, maxY: 5,
-                curves: [{ color: '#ef4444', fn: x => 0.15 * (x - 7) * (x - 8) }],
-                answersText: 'Увага! На проміжку [-5; 5]\nперетинів не виявлено!'
-            },
-            theoryTitle: 'Важливе застереження при графічному розв’язуванні',
-            theoryHTML: `<p>У презентації наголошується на важливому правилі: графічний метод у GRAN1 знаходить усі корені рівняння або системи <strong>лише на заданих проміжках</strong> $[A; B]$ по осі $Ox$ та $[A_y; B_y]$ по осі $Oy$.</p>
-                         <p>Якщо графіки перетинаються за межами видимого вікна (наприклад, при $x = 7.5$), користувач може помилково вирішити, що розв’язків немає. Тому необхідно аналізувати функцію та <strong>змінювати межі побудови (масштаб)</strong>.</p>`,
-            question: 'Ви побудували графіки системи рівнянь у GRAN1 на стандартному проміжку [-5; 5], але точок перетину на екрані не видно. Який правильний наступний крок?',
+            badge: "Урок 10 • Поняття лінії тренду",
+            theory: "📖 <b>Теорія:</b> Лінія тренду — це лінія, уздовж якої розташовуються на діаграмі точки ряду даних, що використовується для виявлення тенденції та прогнозування.",
+            datasetKey: "weight",
+            defaultChart: "scatter",
+            defaultTrend: "linear",
+            question: "Який тип діаграми рекомендується побудувати в Excel перед додаванням лінії тренду для числових спостережень у часі?",
             options: [
-                { text: 'Змінити межі побудови (масштаб) по осях Ox та Oy і перевірити інші проміжки', correct: true },
-                { text: 'Одразу зробити висновок, що система рівнянь гарантовано не має жодного розв’язку', correct: false },
-                { text: 'Закрити вікно «Відповіді», щоб графіки самі перемістилися в центр', correct: false },
-                { text: 'Змінити колір лінії графіка з червоного на зелений', correct: false }
+                { text: "Точкову діаграму", correct: true },
+                { text: "Секторну діаграму", correct: false },
+                { text: "Кільцеву діаграму", correct: false },
+                { text: "Нормовану стовпчасту діаграму", correct: false }
             ],
-            explanation: 'Розв’язки можуть лежати поза межами [-5; 5], тому зміна діапазону побудови по осях Ox та Oy є обов’язковим кроком аналізу.'
+            explanation: "Точкова діаграма правильно розташовує точки на координатній площині, що дозволяє точно підібрати математичну функцію для лінії тренду."
+        },
+        {
+            badge: "Урок 10 • Лінійний тренд (Задача про Марічку)",
+            theory: "📖 <b>Теорія:</b> Якщо значення в ряді даних рівномірно зростають або спадають, доцільно обрати лінійну функцію тренду.",
+            datasetKey: "weight",
+            defaultChart: "scatter",
+            defaultTrend: "linear",
+            question: "Маса Марічки спадала протягом 6 місяців (з 60,7 кг у квітні до 59,7 кг у вересні). Увімкни «Тренд: Лінійна» та прогноз на 2 періоди. Якою приблизно буде маса в листопаді (8-й місяць)?",
+            options: [
+                { text: "Приблизно 59,3 кг", correct: true },
+                { text: "Приблизно 61,2 кг", correct: false },
+                { text: "Приблизно 55,0 кг", correct: false },
+                { text: "Рівно 60,0 кг", correct: false }
+            ],
+            explanation: "За лінійним трендом маса зменшується приблизно на 0,2 кг щомісяця: у жовтні (7-й місяць) ~59,5 кг, а в листопаді (8-й місяць) ~59,3 кг."
+        },
+        {
+            badge: "Урок 10 • Вибір функції тренду (степінь 2)",
+            theory: "📖 <b>Теорія:</b> Якщо значення ряду даних спочатку зростають, а потім спадають (або навпаки), використовують поліноміальну лінію тренду зі степенем 2 (параболу).",
+            datasetKey: "temp",
+            defaultChart: "scatter",
+            defaultTrend: "poly2",
+            question: "Яку лінію тренду слід обрати, якщо показники спочатку зростають до певного максимуму, а потім починають спадати?",
+            options: [
+                { text: "Поліноміальну зі степенем 2", correct: true },
+                { text: "Лінійну (пряму лінію)", correct: false },
+                { text: "Поліноміальну зі степенем 3", correct: false },
+                { text: "Стовпчасту з накопиченням", correct: false }
+            ],
+            explanation: "Графіком многочлена 2-го степеня є парабола, яка має один екстремум (поворот від зростання до спадання або навпаки)."
+        },
+        {
+            badge: "Урок 10 • Поліноміальний тренд (степінь 3)",
+            theory: "📖 <b>Теорія:</b> Якщо значення в ряді даних змінюють напрямок двічі (наприклад: спадають → зростають → знову спадають), обирають поліноміальну лінію тренду зі степенем 3.",
+            datasetKey: "birth",
+            defaultChart: "scatter",
+            defaultTrend: "poly3",
+            question: "Народжуваність в Україні (1990–2017) спочатку спадала (до 2000 р.), потім зростала (до 2010 р.), а потім знову спадала. Який тренд найкраще описує ці дані?",
+            options: [
+                { text: "Поліноміальна лінія тренду зі степенем 3", correct: true },
+                { text: "Лінійна лінія тренду", correct: false },
+                { text: "Логарифмічна лінія тренду", correct: false },
+                { text: "Поліноміальна зі степенем 2", correct: false }
+            ],
+            explanation: "Оскільки крива має два перегини (спад → підйом → спад), для її апроксимації потрібен поліном 3-го степеня."
+        },
+        {
+            badge: "Урок 10 • Налаштування прогнозу",
+            theory: "📖 <b>Теорія:</b> На панелі «Формат лінії тренду» у розділі «Прогноз» можна вказати кількість періодів «Уперед» та «Назад».",
+            datasetKey: "birth",
+            defaultChart: "scatter",
+            defaultTrend: "poly3",
+            question: "Де в Excel можна встановити кількість періодів для прогнозування уперед та відобразити рівняння лінії тренду на діаграмі?",
+            options: [
+                { text: "На панелі «Формат лінії тренду» (Конструктор → Додати елемент діаграми → Лінія тренду → Інші параметри)", correct: true },
+                { text: "У меню «Файл → Параметри збереження книги»", correct: false },
+                { text: "На вкладці «Рецензування → Орфографія»", correct: false },
+                { text: "Через кнопку «Змінити кольори» на вкладці Конструктор", correct: false }
+            ],
+            explanation: "Панель «Формат лінії тренду» містить налаштування типу апроксимації, горизонту прогнозу (Уперед/Назад) та прапорець «Показувати рівняння на діаграмі»."
+        },
+        {
+            badge: "Урок 10 • Обмеження прогнозування",
+            theory: "📖 <b>Теорія:</b> Не до всіх процесів можна застосовувати прогнозування за лінією тренду (наприклад, хаотичні погодні явища не підкоряються простій формулі).",
+            datasetKey: "temp",
+            defaultChart: "scatter",
+            defaultTrend: "poly2",
+            question: "За даними температури в Києві 1 січня (2009–2016 рр.) лінія тренду спрогнозувала на 2017 рік -15 °C, хоча реально було -1 °C. Який висновок з цього випливає?",
+            options: [
+                { text: "Прогнозування за лінією тренду не завжди є точним і не підходить для випадкових/погодних процесів", correct: true },
+                { text: "Програма Excel неправильно виконує обчислення від'ємних чисел", correct: false },
+                { text: "Потрібно завжди використовувати лише лінійний тренд для погоди", correct: false },
+                { text: "Температуру не можна записувати у таблиці Excel", correct: false }
+            ],
+            explanation: "Математична екстраполяція працює лише тоді, коли зберігаються стабільні закономірності, і не здатна точно передбачити погодні аномалії."
+        },
+        {
+            badge: "Підсумок • Елементи діаграми",
+            theory: "📖 <b>Теорія:</b> Основні елементи діаграми: назва діаграми, легенда, категорії даних, підписи осей, ряди даних та підписи значень.",
+            datasetKey: "profit",
+            defaultChart: "bar",
+            defaultTrend: "none",
+            question: "Як називається елемент діаграми, який пояснює, яким кольором або маркером позначено кожен ряд даних?",
+            options: [
+                { text: "Легенда", correct: true },
+                { text: "Лінія тренду", correct: false },
+                { text: "Сітка координат", correct: false },
+                { text: "Область побудови", correct: false }
+            ],
+            explanation: "Легенда містить умовні позначення (кольори стовпців, секторів чи ліній) для кожного ряду даних на діаграмі."
         }
     ];
 
-    // --- СТАН КВЕСТУ ---
-    let shuffledStages = [];
-    let currentIndex = 0;
+    // Змінні стану
+    let currentStep = 0;
     let score = 0;
+    let wrong = 0;
+    let soundOn = true;
+    let activeQuestions = [];
 
-    // --- ЕЛЕМЕНТИ DOM ---
-    const screenStart = document.getElementById('screen-start');
-    const screenStage = document.getElementById('screen-stage');
-    const screenResult = document.getElementById('screen-result');
+    // Звуковий рушій (Web Audio API)
+    let audioCtx = null;
+    function getAudioCtx() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
 
-    const phaseTheory = document.getElementById('phase-theory');
-    const phaseTask = document.getElementById('phase-task');
+    function playSound(freqs, type = 'sine', dur = 0.16, delay = 0.07) {
+        if (!soundOn) return;
+        try {
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+            freqs.forEach((f, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(f, now + idx * delay);
+                gain.gain.setValueAtTime(0.11, now + idx * delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * delay + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * delay);
+                osc.stop(now + idx * delay + dur);
+            });
+        } catch(e) {}
+    }
 
-    const hudStep = document.getElementById('hud-step');
-    const hudScore = document.getElementById('hud-score');
-    const progressFill = document.getElementById('progress-fill');
+    function sfxClick() { playSound([450], 'sine', 0.06, 0); }
+    function sfxOk() { playSound([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.2, 0.07); }
+    function sfxErr() { playSound([170, 120], 'sawtooth', 0.24, 0.1); }
+    function sfxWin() { playSound([523.25, 659.25, 783.99, 1046.5, 1318.5], 'triangle', 0.45, 0.1); }
 
-    const visualEnv = document.getElementById('visual-environment');
-    const mcqArea = document.getElementById('mcq-area');
-    const inputArea = document.getElementById('input-area');
-    const userFormulaInput = document.getElementById('user-formula');
-    const btnSubmitFormula = document.getElementById('btn-submit-formula');
-    const feedbackBox = document.getElementById('feedback-box');
-    const btnNext = document.getElementById('btn-next');
+    function toggleSound() {
+        soundOn = !soundOn;
+        document.getElementById('soundToggle').textContent = soundOn ? '🔊 Звук: УВІМК' : '🔇 Звук: ВИМК';
+        if (soundOn) sfxClick();
+    }
 
-    function shuffle(arr) {
+    // Спецефекти частинок
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let sparks = [];
+
+    function resizeFx() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeFx);
+    resizeFx();
+
+    function burst(x, y, colors, count = 35) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const v = 2 + Math.random() * 5;
+            sparks.push({
+                x, y,
+                vx: Math.cos(a) * v,
+                vy: Math.sin(a) * v - 1.5,
+                r: 3 + Math.random() * 4,
+                c: colors[Math.floor(Math.random() * colors.length)],
+                alpha: 1
+            });
+        }
+    }
+
+    function animFx() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (let i = sparks.length - 1; i >= 0; i--) {
+            const p = sparks[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.14;
+            p.alpha -= 0.02;
+            if (p.alpha <= 0) sparks.splice(i, 1);
+            else {
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.fillStyle = p.c;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                fxCtx.fill();
+            }
+        }
+        fxCtx.globalAlpha = 1;
+        requestAnimationFrame(animFx);
+    }
+    animFx();
+
+    // Перемішування масиву (Фішер-Єйтс)
+    function shuffleArray(arr) {
         const copy = [...arr];
         for (let i = copy.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
@@ -1344,198 +896,498 @@
         return copy;
     }
 
-    document.getElementById('sound-btn').addEventListener('click', (e) => {
-        sfx.enabled = !sfx.enabled;
-        e.target.textContent = sfx.enabled ? '🔊 Звук: УВІМК' : '🔇 Звук: ВИМК';
-        if (sfx.enabled) sfx.click();
-    });
-
-    document.getElementById('btn-start').addEventListener('click', startQuiz);
-    document.getElementById('btn-restart').addEventListener('click', startQuiz);
-
-    function startQuiz() {
-        sfx.click();
-        shuffledStages = shuffle(stagesDB);
-        currentIndex = 0;
-        score = 0;
-        hudScore.textContent = 'Бали: 0';
-
-        screenStart.classList.add('hidden');
-        screenResult.classList.add('hidden');
-        screenStage.classList.remove('hidden');
-
-        loadStage();
-    }
-
-    function loadStage() {
-        const st = shuffledStages[currentIndex];
-        hudStep.textContent = `Етап: ${currentIndex + 1} / ${shuffledStages.length}`;
-        progressFill.style.width = `${(currentIndex / shuffledStages.length) * 100}%`;
-
-        phaseTheory.classList.remove('hidden');
-        phaseTask.classList.add('hidden');
-        feedbackBox.className = 'feedback-msg';
-        feedbackBox.textContent = '';
-        btnNext.classList.add('hidden');
-
-        document.getElementById('th-num').textContent = currentIndex + 1;
-        document.getElementById('th-title').textContent = st.theoryTitle;
-        document.getElementById('th-body').innerHTML = st.theoryHTML;
-    }
-
-    document.getElementById('btn-to-task').addEventListener('click', () => {
-        sfx.click();
-        phaseTheory.classList.add('hidden');
-        phaseTask.classList.remove('hidden');
-        renderTask();
-    });
-
-    document.getElementById('btn-show-theory').addEventListener('click', () => {
-        sfx.click();
-        phaseTask.classList.add('hidden');
-        phaseTheory.classList.remove('hidden');
-    });
-
-    function renderTask() {
-        const st = shuffledStages[currentIndex];
-        document.getElementById('task-num').textContent = currentIndex + 1;
-        document.getElementById('task-question').textContent = st.question;
-
-        // Рендер візуального вікна GRAN1 або Excel
-        if (st.env === 'gran') {
-            visualEnv.innerHTML = buildGranHTML(st.granConfig);
-            drawGranCanvas(st.granConfig);
+    // Перемикання вкладок
+    function switchMode(mode) {
+        sfxClick();
+        document.getElementById('tab-quest').classList.toggle('active', mode === 'quest');
+        document.getElementById('tab-sandbox').classList.toggle('active', mode === 'sandbox');
+        if (mode === 'quest') {
+            document.getElementById('quest-section').style.display = currentStep < 12 ? 'block' : 'none';
+            document.getElementById('result-section').style.display = currentStep >= 12 ? 'block' : 'none';
+            document.getElementById('sandbox-section').style.display = 'none';
         } else {
-            visualEnv.innerHTML = buildExcelHTML(st.excelConfig);
-        }
-
-        mcqArea.innerHTML = '';
-        mcqArea.classList.add('hidden');
-        inputArea.classList.add('hidden');
-
-        if (st.mode === 'mcq') {
-            mcqArea.classList.remove('hidden');
-            const mixed = shuffle(st.options);
-            mixed.forEach((opt, idx) => {
-                const btn = document.createElement('button');
-                btn.className = 'option-btn';
-                btn.innerHTML = `<strong style="color:var(--accent-blue);">${String.fromCharCode(65 + idx)}.</strong> <span>${opt.text}</span>`;
-                btn.addEventListener('click', () => checkMcq(btn, opt.correct, mixed, st.explanation));
-                mcqArea.appendChild(btn);
-            });
-        } else if (st.mode === 'input') {
-            inputArea.classList.remove('hidden');
-            document.getElementById('input-prompt').textContent = st.inputPrompt;
-            userFormulaInput.value = '';
-            userFormulaInput.disabled = false;
-            btnSubmitFormula.disabled = false;
-            setTimeout(() => userFormulaInput.focus(), 100);
+            document.getElementById('quest-section').style.display = 'none';
+            document.getElementById('result-section').style.display = 'none';
+            document.getElementById('sandbox-section').style.display = 'block';
+            loadSandboxDataset();
         }
     }
 
-    function checkMcq(btn, isCorrect, mixed, explanation) {
-        const all = mcqArea.querySelectorAll('.option-btn');
-        all.forEach(b => b.disabled = true);
+    // Рендер таблиці даних
+    function renderTableHTML(ds) {
+        let html = `<div class="excel-title">📗 Таблиця даних: ${ds.title}</div><table class="excel-table"><tr><th>Показник</th>`;
+        ds.labels.forEach(l => html += `<th>${l}</th>`);
+        html += `</tr>`;
+        ds.series.forEach(s => {
+            html += `<tr><td style="font-weight:600; color:${s.color};">${s.name}</td>`;
+            s.values.forEach(v => html += `<td>${v}</td>`);
+            html += `</tr>`;
+        });
+        html += `</table>`;
+        return html;
+    }
+
+    // Математична регресія (поліноміальна степеня d: 1, 2 або 3) методом найменших квадратів
+    function fitPolynomial(ys, degree) {
+        const n = ys.length;
+        const xs = ys.map((_, i) => i + 1);
+        const m = degree + 1;
+        const A = Array.from({ length: m }, () => Array(m).fill(0));
+        const B = Array(m).fill(0);
+
+        for (let row = 0; row < m; row++) {
+            for (let col = 0; col < m; col++) {
+                let sum = 0;
+                for (let i = 0; i < n; i++) sum += Math.pow(xs[i], row + col);
+                A[row][col] = sum;
+            }
+            let sumY = 0;
+            for (let i = 0; i < n; i++) sumY += ys[i] * Math.pow(xs[i], row);
+            B[row] = sumY;
+        }
+
+        // Метод Гауса
+        for (let i = 0; i < m; i++) {
+            let maxRow = i;
+            for (let k = i + 1; k < m; k++) {
+                if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+            }
+            [A[i], A[maxRow]] = [A[maxRow], A[i]];
+            [B[i], B[maxRow]] = [B[maxRow], B[i]];
+
+            for (let k = i + 1; k < m; k++) {
+                const factor = A[k][i] / (A[i][i] || 1e-12);
+                for (let j = i; j < m; j++) A[k][j] -= factor * A[i][j];
+                B[k] -= factor * B[i];
+            }
+        }
+
+        const coeffs = Array(m).fill(0);
+        for (let i = m - 1; i >= 0; i--) {
+            let sum = B[i];
+            for (let j = i + 1; j < m; j++) sum -= A[i][j] * coeffs[j];
+            coeffs[i] = sum / (A[i][i] || 1e-12);
+        }
+        return coeffs; // c0 + c1*x + c2*x^2 + ...
+    }
+
+    function evalPoly(coeffs, x) {
+        return coeffs.reduce((acc, c, idx) => acc + c * Math.pow(x, idx), 0);
+    }
+
+    // Універсальна функція малювання діаграм та лінії тренду на Canvas
+    function renderChartOnCanvas(canvasId, ds, chartType, trendType, forecastSteps, statsElementId) {
+        const canvas = document.getElementById(canvasId);
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 52, padR = 25, padT = 32, padB = 42;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        // Заголовок діаграми
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(ds.title, W / 2, 18);
+
+        if (chartType === "pie") {
+            const vals = ds.series[0].values;
+            const total = vals.reduce((a, b) => a + Math.abs(b), 0) || 1;
+            const cx = W / 2 - 50, cy = H / 2 + 8;
+            const radius = Math.min(plotW, plotH) * 0.42;
+            const pieColors = ["#3b82f6", "#f97316", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#ef4444"];
+            let startAngle = -Math.PI / 2;
+
+            vals.forEach((v, idx) => {
+                const sliceAngle = (Math.abs(v) / total) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, startAngle, startAngle + sliceAngle);
+                ctx.closePath();
+                ctx.fillStyle = pieColors[idx % pieColors.length];
+                ctx.fill();
+                ctx.strokeStyle = "#020617";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Легенда справа
+                const lx = cx + radius + 24;
+                const ly = padT + 18 + idx * 20;
+                ctx.fillStyle = pieColors[idx % pieColors.length];
+                ctx.fillRect(lx, ly - 10, 12, 12);
+                ctx.fillStyle = "#cbd5e1";
+                ctx.font = "11px Segoe UI, sans-serif";
+                ctx.textAlign = "left";
+                const pct = ((Math.abs(v) / total) * 100).toFixed(1);
+                ctx.fillText(`${ds.labels[idx]}: ${v} (${pct}%)`, lx + 18, ly);
+
+                startAngle += sliceAngle;
+            });
+
+            document.getElementById(statsElementId).innerHTML =
+                `🥧 <b>Секторна діаграма:</b> відображає частку кожного елемента в загальній сумі (${total.toFixed(1)}) для першого ряду даних <b>«${ds.series[0].name}»</b>.`;
+            return;
+        }
+
+        // Обчислення меж Y
+        const totalPoints = ds.labels.length + (trendType !== "none" ? forecastSteps : 0);
+        let allVals = [];
+
+        if (chartType === "stacked" || chartType === "norm_stacked") {
+            for (let i = 0; i < ds.labels.length; i++) {
+                let colSum = 0;
+                ds.series.forEach(s => colSum += Math.max(0, s.values[i]));
+                allVals.push(chartType === "norm_stacked" ? 100 : colSum);
+            }
+            allVals.push(0);
+        } else {
+            ds.series.forEach(s => allVals.push(...s.values));
+            if (trendType !== "none") {
+                const deg = trendType === "linear" ? 1 : (trendType === "poly2" ? 2 : 3);
+                const coeffs = fitPolynomial(ds.series[0].values, deg);
+                for (let x = 1; x <= totalPoints; x++) {
+                    allVals.push(evalPoly(coeffs, x));
+                }
+            }
+            allVals.push(0);
+        }
+
+        let minY = Math.min(...allVals);
+        let maxY = Math.max(...allVals);
+        if (minY === maxY) { minY -= 1; maxY += 1; }
+        const marginY = (maxY - minY) * 0.12;
+        minY = minY < 0 ? minY - marginY : 0;
+        maxY = chartType === "norm_stacked" ? 100 : maxY + marginY;
+
+        const mapX = (idx) => padL + ((idx + 0.5) / totalPoints) * plotW;
+        const mapY = (val) => padT + plotH - ((val - minY) / (maxY - minY)) * plotH;
+
+        // Горизонтальна сітка та підписи осі Y
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        ctx.font = "11px monospace";
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "right";
+
+        const gridLines = 5;
+        for (let g = 0; g <= gridLines; g++) {
+            const val = minY + (g / gridLines) * (maxY - minY);
+            const y = mapY(val);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(W - padR, y);
+            ctx.stroke();
+            const labelTxt = chartType === "norm_stacked" ? `${Math.round(val)}%` : val.toFixed(1).replace(/\.0$/, '');
+            ctx.fillText(labelTxt, padL - 6, y + 4);
+        }
+
+        // Осі
+        ctx.strokeStyle = "#475569";
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(W - padR, padT + plotH);
+        ctx.stroke();
+
+        // Підписи осі X
+        ctx.textAlign = "center";
+        for (let i = 0; i < totalPoints; i++) {
+            const x = mapX(i);
+            const isForecast = i >= ds.labels.length;
+            ctx.fillStyle = isForecast ? "#f59e0b" : "#94a3b8";
+            const lbl = isForecast ? `+${i - ds.labels.length + 1}` : ds.labels[i];
+            ctx.fillText(lbl, x, padT + plotH + 16);
+        }
+
+        // Побудова даних
+        const slotW = plotW / totalPoints;
+        const zeroY = mapY(0);
+
+        if (chartType === "bar") {
+            const numS = ds.series.length;
+            const barW = Math.min(28, (slotW * 0.72) / numS);
+            ds.series.forEach((s, sIdx) => {
+                s.values.forEach((v, i) => {
+                    const cx = mapX(i) + (sIdx - (numS - 1) / 2) * (barW + 2);
+                    const y = mapY(v);
+                    ctx.fillStyle = s.color;
+                    ctx.fillRect(cx - barW / 2, Math.min(y, zeroY), barW, Math.abs(zeroY - y));
+                });
+            });
+        } else if (chartType === "stacked" || chartType === "norm_stacked") {
+            const barW = Math.min(36, slotW * 0.58);
+            for (let i = 0; i < ds.labels.length; i++) {
+                let colTotal = 0;
+                ds.series.forEach(s => colTotal += Math.max(0, s.values[i]));
+                let acc = 0;
+                ds.series.forEach(s => {
+                    const raw = Math.max(0, s.values[i]);
+                    const val = chartType === "norm_stacked" ? (raw / (colTotal || 1)) * 100 : raw;
+                    const yBottom = mapY(acc);
+                    const yTop = mapY(acc + val);
+                    ctx.fillStyle = s.color;
+                    ctx.fillRect(mapX(i) - barW / 2, yTop, barW, yBottom - yTop);
+                    acc += val;
+                });
+            }
+        } else if (chartType === "scatter") {
+            ds.series.forEach(s => {
+                // З'єднувальна тонка лінія
+                ctx.strokeStyle = s.color + "66";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                s.values.forEach((v, i) => {
+                    const x = mapX(i), y = mapY(v);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+
+                // Маркери точок
+                s.values.forEach((v, i) => {
+                    const x = mapX(i), y = mapY(v);
+                    ctx.fillStyle = s.color;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#020617";
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                });
+            });
+        }
+
+        // Побудова лінії тренду
+        let statsMsg = `📊 Побудовано: <b>${ds.title}</b> (${ds.series.length} ряд/ів даних).`;
+        if (trendType !== "none") {
+            const deg = trendType === "linear" ? 1 : (trendType === "poly2" ? 2 : 3);
+            const coeffs = fitPolynomial(ds.series[0].values, deg);
+
+            ctx.save();
+            ctx.strokeStyle = "#f43f5e";
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+
+            const steps = 60;
+            for (let k = 0; k <= steps; k++) {
+                const xData = 1 + (k / steps) * (totalPoints - 1);
+                const yData = evalPoly(coeffs, xData);
+                const px = padL + ((xData - 0.5) / totalPoints) * plotW;
+                const py = mapY(yData);
+                if (k === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // Точки прогнозу
+            let forecastInfo = [];
+            for (let f = 1; f <= forecastSteps; f++) {
+                const xTarget = ds.labels.length + f;
+                const yPred = evalPoly(coeffs, xTarget);
+                const px = mapX(xTarget - 1);
+                const py = mapY(yPred);
+                ctx.fillStyle = "#f59e0b";
+                ctx.beginPath();
+                ctx.arc(px, py, 5, 0, Math.PI * 2);
+                ctx.fill();
+                forecastInfo.push(`Крок +${f}: <b>${yPred.toFixed(1)}</b>`);
+            }
+
+            const trendNames = {
+                linear: "Лінійна",
+                poly2: "Поліноміальна (степінь 2)",
+                poly3: "Поліноміальна (степінь 3)"
+            };
+            statsMsg = `📈 <b>Лінія тренду (${trendNames[trendType]}):</b> червона пунктирна лінія.<br>` +
+                (forecastSteps > 0 ? `🔮 <b>Прогноз уперед:</b> ${forecastInfo.join(" | ")}` : `Встановіть прогноз > 0 для розрахунку майбутніх значень.`);
+        }
+
+        document.getElementById(statsElementId).innerHTML = statsMsg;
+    }
+
+    // Квест-симулятор: ініціалізація та рендер
+    function initQuest() {
+        currentStep = 0;
+        score = 0;
+        wrong = 0;
+        activeQuestions = questionsBank.map(q => ({
+            ...q,
+            options: shuffleArray(q.options)
+        }));
+        document.getElementById('result-section').style.display = 'none';
+        document.getElementById('quest-section').style.display = 'block';
+        renderStep();
+    }
+
+    function renderStep() {
+        const q = activeQuestions[currentStep];
+        const card = document.getElementById('question-card');
+        card.classList.remove('shake', 'glow-ok');
+
+        document.getElementById('q-progress-text').textContent = `Місія ${currentStep + 1} з ${activeQuestions.length}`;
+        document.getElementById('q-score-text').textContent = `Бали: ${score} / 12`;
+        document.getElementById('q-progress-bar').style.width = `${(currentStep / activeQuestions.length) * 100}%`;
+
+        document.getElementById('q-badge').textContent = q.badge;
+        document.getElementById('q-theory').innerHTML = q.theory;
+        document.getElementById('q-table-wrap').innerHTML = renderTableHTML(datasets[q.datasetKey]);
+        document.getElementById('q-text').textContent = q.question;
+
+        const optsWrap = document.getElementById('q-options');
+        optsWrap.innerHTML = '';
+        const letters = ['A', 'B', 'C', 'D'];
+        q.options.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerHTML = `<strong style="color:var(--accent-cyan);">${letters[i]})</strong> <span>${opt.text}</span>`;
+            btn.onclick = () => checkAnswer(btn, opt.correct, q.explanation);
+            optsWrap.appendChild(btn);
+        });
+
+        const fb = document.getElementById('q-feedback');
+        fb.style.display = 'none';
+        fb.className = 'feedback';
+        document.getElementById('q-next-btn').style.display = 'none';
+
+        // Налаштування візуалізатора під поточну задачу
+        document.getElementById('simChartType').value = q.defaultChart;
+        document.getElementById('simTrendType').value = q.defaultTrend;
+        drawSimChart();
+    }
+
+    function drawSimChart() {
+        const q = activeQuestions[currentStep];
+        const ds = datasets[q.datasetKey];
+        const cType = document.getElementById('simChartType').value;
+        const tType = document.getElementById('simTrendType').value;
+        const fSteps = parseInt(document.getElementById('simForecast').value) || 0;
+        renderChartOnCanvas('chartCanvas', ds, cType, tType, fSteps, 'simStats');
+    }
+
+    function checkAnswer(btn, isCorrect, explanation) {
+        const allBtns = document.querySelectorAll('.opt-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        const card = document.getElementById('question-card');
+        const fb = document.getElementById('q-feedback');
+        const nextBtn = document.getElementById('q-next-btn');
+        const rect = btn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
 
         if (isCorrect) {
-            sfx.success();
+            score++;
             btn.classList.add('correct');
-            score++;
-            hudScore.textContent = `Бали: ${score}`;
-            showFeedback(true, `✅ Правильно! (+1 бал) ${explanation}`);
+            card.classList.add('glow-ok');
+            sfxOk();
+            burst(cx, cy, ['#10b981', '#06b6d4', '#fbbf24'], 38);
+            fb.innerHTML = `✅ <b>Правильно!</b> ${explanation}`;
+            fb.className = 'feedback ok';
         } else {
-            sfx.error();
+            wrong++;
             btn.classList.add('wrong');
-            all.forEach((b, i) => { if (mixed[i].correct) b.classList.add('correct'); });
-            showFeedback(false, `❌ Помилка! (0 балів) ${explanation}`);
+            card.classList.add('shake');
+            sfxErr();
+            burst(cx, cy, ['#f43f5e', '#fb7185'], 22);
+            const q = activeQuestions[currentStep];
+            allBtns.forEach((b, idx) => {
+                if (q.options[idx].correct) b.classList.add('correct');
+            });
+            fb.innerHTML = `❌ <b>Помилка!</b> ${explanation}`;
+            fb.className = 'feedback err';
         }
-        revealNext();
+
+        document.getElementById('q-score-text').textContent = `Бали: ${score} / 12`;
+        nextBtn.textContent = currentStep === activeQuestions.length - 1 ? 'Завершити та переглянути оцінку 🏆' : 'Наступна місія ➔';
+        nextBtn.style.display = 'inline-block';
     }
 
-    btnSubmitFormula.addEventListener('click', evaluateFormulaInput);
-    userFormulaInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !btnSubmitFormula.disabled) evaluateFormulaInput();
-    });
-
-    function evaluateFormulaInput() {
-        const st = shuffledStages[currentIndex];
-        const raw = userFormulaInput.value.trim();
-        if (!raw) return;
-
-        userFormulaInput.disabled = true;
-        btnSubmitFormula.disabled = true;
-
-        if (st.validateInput(raw)) {
-            sfx.success();
-            score++;
-            hudScore.textContent = `Бали: ${score}`;
-            if (st.onSuccessVisual) st.onSuccessVisual();
-            showFeedback(true, `✅ Формулу прийнято та виконано! (+1 бал) ${st.explanation}`);
+    function nextStep() {
+        sfxClick();
+        currentStep++;
+        if (currentStep < activeQuestions.length) {
+            renderStep();
         } else {
-            sfx.error();
-            if (st.onSuccessVisual) st.onSuccessVisual();
-            showFeedback(false, `❌ Неправильний синтаксис формули! Правильний запис: ${st.correctSample}. ${st.explanation}`);
+            finishQuest();
         }
-        revealNext();
     }
 
-    function showFeedback(ok, msg) {
-        feedbackBox.textContent = msg;
-        feedbackBox.className = `feedback-msg show ${ok ? 'ok' : 'err'}`;
-    }
+    function finishQuest() {
+        document.getElementById('quest-section').style.display = 'none';
+        const res = document.getElementById('result-section');
+        res.style.display = 'block';
 
-    function revealNext() {
-        btnNext.textContent = (currentIndex === shuffledStages.length - 1)
-            ? 'Завершити практикум та отримати оцінку 🏁'
-            : 'Наступний етап ➔';
-        btnNext.classList.remove('hidden');
-    }
+        const acc = Math.round((score / activeQuestions.length) * 100);
+        document.getElementById('finalScore').textContent = score;
+        document.getElementById('resCorrect').textContent = score;
+        document.getElementById('resWrong').textContent = wrong;
+        document.getElementById('resAcc').textContent = `${acc}%`;
 
-    btnNext.addEventListener('click', () => {
-        sfx.click();
-        currentIndex++;
-        if (currentIndex < shuffledStages.length) {
-            loadStage();
-        } else {
-            showFinalResult();
-        }
-    });
+        const verdict = document.getElementById('finalVerdict');
+        const circle = document.getElementById('scoreCircle');
 
-    function showFinalResult() {
-        sfx.finish();
-        progressFill.style.width = '100%';
-        hudStep.textContent = 'Завершено';
-
-        screenStage.classList.add('hidden');
-        screenResult.classList.remove('hidden');
-
-        const total = shuffledStages.length;
-        const wrong = total - score;
-        const pct = Math.round((score / total) * 100);
-
-        document.getElementById('res-score').textContent = score;
-        document.getElementById('res-ok').textContent = score;
-        document.getElementById('res-err').textContent = wrong;
-        document.getElementById('res-pct').textContent = `${pct}%`;
-
-        let verdict = '';
-        if (score >= 9) {
-            verdict = `<span class="theory-tag">🏆 Відмінний результат</span>
-                       <p>Ти бездоганно володієш алгоритмами розв’язування рівнянь і систем рівнянь у GRAN1 та Excel, а також умієш грамотно записувати математичні вирази та формули.</p>`;
+        if (score >= 10) {
+            verdict.textContent = "👑 Блискучий результат! Ти майстер аналізу даних, діаграм і ліній тренду!";
+            verdict.style.color = "var(--accent-emerald)";
+            circle.style.borderColor = "var(--accent-emerald)";
+            sfxWin();
+            setTimeout(() => burst(window.innerWidth * 0.3, window.innerHeight * 0.35, ['#10b981', '#06b6d4', '#f59e0b'], 55), 100);
+            setTimeout(() => burst(window.innerWidth * 0.7, window.innerHeight * 0.35, ['#10b981', '#8b5cf6', '#f59e0b'], 55), 350);
         } else if (score >= 7) {
-            verdict = `<span class="theory-tag">👍 Добра підготовка</span>
-                       <p>Ти впевнено орієнтуєшся в інтерфейсі GRAN1 та основних прийомах роботи в Excel. Зверни увагу на синтаксис запису формул у тих завданнях, де виникли неточності.</p>`;
-        } else if (score >= 4) {
-            verdict = `<span class="theory-tag">⚠️ Початковий рівень</span>
-                       <p>Базові принципи роботи засвоєно, але варто повторити правила запису неявних залежностей у GRAN1 та формул у табличному процесорі Excel.</p>`;
+            verdict.textContent = "🌟 Гарний результат! Ти добре орієнтуєшся у візуалізації даних.";
+            verdict.style.color = "var(--accent-cyan)";
+            circle.style.borderColor = "var(--accent-cyan)";
+            sfxOk();
         } else {
-            verdict = `<span class="theory-tag">📘 Потрібне повторення</span>
-                       <p>Рекомендуємо ще раз уважно прочитати теоретичні модулі перед кожним етапом і пройти симулятор повторно.</p>`;
+            verdict.textContent = "🔄 Рекомендуємо повторити § 2.3 (с. 49–52) та спробувати ще раз!";
+            verdict.style.color = "var(--accent-amber)";
+            circle.style.borderColor = "var(--accent-amber)";
+            sfxErr();
         }
-
-        document.getElementById('res-comment').innerHTML = verdict;
     }
+
+    function restartQuest() {
+        sfxClick();
+        initQuest();
+    }
+
+    // Вільна лабораторія
+    function loadSandboxDataset() {
+        const key = document.getElementById('datasetSelect').value;
+        const ds = datasets[key];
+        document.getElementById('sbTableWrap').innerHTML = renderTableHTML(ds);
+        if (key === 'profit') {
+            document.getElementById('sbChartType').value = 'bar';
+            document.getElementById('sbTrendType').value = 'none';
+        } else {
+            document.getElementById('sbChartType').value = 'scatter';
+            document.getElementById('sbTrendType').value = key === 'birth' ? 'poly3' : (key === 'temp' ? 'poly2' : 'linear');
+        }
+        drawSandboxChart();
+    }
+
+    function drawSandboxChart() {
+        const key = document.getElementById('datasetSelect').value;
+        const ds = datasets[key];
+        const cType = document.getElementById('sbChartType').value;
+        const tType = document.getElementById('sbTrendType').value;
+        const fSteps = parseInt(document.getElementById('sbForecast').value) || 0;
+        renderChartOnCanvas('sandboxCanvas', ds, cType, tType, fSteps, 'sbStats');
+    }
+
+    window.addEventListener('DOMContentLoaded', initQuest);
 </script>
 
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+
+print("index.html successfully created!")
